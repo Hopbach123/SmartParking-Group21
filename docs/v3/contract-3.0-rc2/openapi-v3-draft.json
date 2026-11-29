@@ -1,0 +1,4268 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SmartParking v3 P01 design draft",
+    "version": "3.0-RC2",
+    "description": "Generated from offline draft Pydantic models. Not application OpenAPI or runtime evidence. Generic endpoint responses remain defined in API_MQTT_WS_SPEC.md."
+  },
+  "paths": {
+    "/api/v3/auth/login": {
+      "post": {
+        "operationId": "post__api_v3_auth_login",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "ANONYMOUS"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/auth/logout": {
+      "post": {
+        "operationId": "post__api_v3_auth_logout",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Design-only success; endpoint not implemented"
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN",
+          "SIMULATION"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/auth/ws-ticket": {
+      "post": {
+        "operationId": "post__api_v3_auth_ws_ticket",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN",
+          "SIMULATION"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/auth/me": {
+      "get": {
+        "operationId": "get__api_v3_auth_me",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMe"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN",
+          "SIMULATION"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/entry/scan": {
+      "post": {
+        "operationId": "post__api_v3_entry_scan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanRequest"
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/exit/scan": {
+      "post": {
+        "operationId": "post__api_v3_exit_scan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanRequest"
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/parking/snapshot": {
+      "get": {
+        "operationId": "get__api_v3_parking_snapshot",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN",
+          "SIMULATION"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/sessions": {
+      "get": {
+        "operationId": "get__api_v3_sessions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CREATED",
+                "RESERVED",
+                "ENTRY_PENDING",
+                "ACTIVE",
+                "EXIT_PENDING",
+                "RECOVERY",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ],
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/sessions/{session_id}": {
+      "get": {
+        "operationId": "get__api_v3_sessions__session_id_",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/gates/{gate_id}/commands/{command_id}": {
+      "get": {
+        "operationId": "get__api_v3_gates__gate_id__commands__command_id_",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gate_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ENTRY",
+                "EXIT"
+              ]
+            }
+          },
+          {
+            "in": "path",
+            "name": "command_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/alerts": {
+      "get": {
+        "operationId": "get__api_v3_alerts",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ACKNOWLEDGED",
+                "RESOLVED"
+              ]
+            }
+          }
+        ],
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "operationId": "post__api_v3_alerts__alert_id__acknowledge",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertAction"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "OPERATOR",
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/alerts/{alert_id}/resolve": {
+      "post": {
+        "operationId": "post__api_v3_alerts__alert_id__resolve",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertAction"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/admin/cards": {
+      "post": {
+        "operationId": "post__api_v3_admin_cards",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardIssued"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCreate"
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/admin/cards/{card_id}": {
+      "get": {
+        "operationId": "get__api_v3_admin_cards__card_id_",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      },
+      "patch": {
+        "operationId": "patch__api_v3_admin_cards__card_id_",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardUpdate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/audit": {
+      "get": {
+        "operationId": "get__api_v3_audit",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "correlation_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/simulator/events": {
+      "post": {
+        "operationId": "post__api_v3_simulator_events",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatorRequest"
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "SIMULATION"
+        ],
+        "x-runtime-mode": "SIMULATION_TEST_ONLY",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "get__health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Liveness"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "x-roles": [
+          "ANONYMOUS",
+          "OPERATOR",
+          "ADMIN",
+          "SIMULATION"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    },
+    "/api/v3/ready": {
+      "get": {
+        "operationId": "get__api_v3_ready",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Design-only success; endpoint not implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See API_MQTT_WS_SPEC.md for applicability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "x-status": "P01 REVIEW DRAFT",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-runtime-mode": "ALL",
+        "x-simulation-role-live-forbidden": true
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ScanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "plate": {
+            "maxLength": 20,
+            "minLength": 5,
+            "pattern": "^[A-Za-z0-9 .-]+$",
+            "title": "Plate",
+            "type": "string"
+          },
+          "card_token": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Card Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "plate",
+          "card_token"
+        ],
+        "title": "ScanRequest",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "maxLength": 64,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Username",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "LoginResult": {
+        "additionalProperties": false,
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "token_type": {
+            "const": "Bearer",
+            "title": "Token Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OPERATOR",
+              "ADMIN",
+              "SIMULATION"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_at",
+          "role"
+        ],
+        "title": "LoginResult",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "correlation_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Correlation Id",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "correlation_id",
+          "request_id",
+          "retryable"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResult": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "schema_version",
+          "error"
+        ],
+        "title": "ErrorResult",
+        "type": "object"
+      },
+      "ScanAccepted": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "decision": {
+            "const": "ACCEPTED",
+            "title": "Decision",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "assigned_slot": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Assigned Slot",
+            "type": "string"
+          },
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "command_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "session_state": {
+            "enum": [
+              "ENTRY_PENDING",
+              "EXIT_PENDING"
+            ],
+            "title": "Session State",
+            "type": "string"
+          },
+          "command_state": {
+            "const": "PENDING",
+            "title": "Command State",
+            "type": "string"
+          },
+          "stream_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Stream Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema_version",
+          "request_id",
+          "decision",
+          "session_id",
+          "assigned_slot",
+          "gate_id",
+          "command_id",
+          "session_state",
+          "command_state",
+          "stream_id",
+          "revision"
+        ],
+        "title": "ScanAccepted",
+        "type": "object"
+      },
+      "Ticket": {
+        "additionalProperties": false,
+        "properties": {
+          "ticket": {
+            "title": "Ticket",
+            "type": "string"
+          },
+          "expires_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "expires_at"
+        ],
+        "title": "Ticket",
+        "type": "object"
+      },
+      "AuthMe": {
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "User Id",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OPERATOR",
+              "ADMIN",
+              "SIMULATION"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "expires_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "username",
+          "role",
+          "expires_at"
+        ],
+        "title": "AuthMe",
+        "type": "object"
+      },
+      "CardCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "card_token": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Card Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "label",
+          "card_token"
+        ],
+        "title": "CardCreate",
+        "type": "object"
+      },
+      "CardIssued": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "card_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "const": "ACTIVE",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "card_id",
+          "label",
+          "status"
+        ],
+        "title": "CardIssued",
+        "type": "object"
+      },
+      "CardUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "expected_revision": {
+            "minimum": 0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "BLOCKED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "status",
+          "reason"
+        ],
+        "title": "CardUpdate",
+        "type": "object"
+      },
+      "CardState": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "BLOCKED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "status",
+          "revision"
+        ],
+        "title": "CardState",
+        "type": "object"
+      },
+      "AlertAction": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "expected_revision": {
+            "minimum": 0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "expected_revision",
+          "reason"
+        ],
+        "title": "AlertAction",
+        "type": "object"
+      },
+      "SlotView": {
+        "additionalProperties": false,
+        "properties": {
+          "slot_id": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "occupancy": {
+            "enum": [
+              "EMPTY",
+              "OCCUPIED",
+              "UNKNOWN"
+            ],
+            "title": "Occupancy",
+            "type": "string"
+          },
+          "trusted": {
+            "title": "Trusted",
+            "type": "boolean"
+          },
+          "reserved_by": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved By"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          }
+        },
+        "required": [
+          "slot_id",
+          "occupancy",
+          "trusted",
+          "reserved_by",
+          "received_at"
+        ],
+        "title": "SlotView",
+        "type": "object"
+      },
+      "GateView": {
+        "additionalProperties": false,
+        "properties": {
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "CLOSED",
+              "OPENING",
+              "OPEN",
+              "CLOSING",
+              "UNKNOWN",
+              "ERROR"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "trusted": {
+            "title": "Trusted",
+            "type": "boolean"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "pending_command_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Command Id"
+          },
+          "owner_session_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Session Id"
+          }
+        },
+        "required": [
+          "gate_id",
+          "state",
+          "trusted",
+          "confirmed",
+          "pending_command_id",
+          "owner_session_id"
+        ],
+        "title": "GateView",
+        "type": "object"
+      },
+      "Connection": {
+        "additionalProperties": false,
+        "properties": {
+          "mqtt": {
+            "enum": [
+              "CONNECTED",
+              "DISCONNECTED"
+            ],
+            "title": "Mqtt",
+            "type": "string"
+          },
+          "device": {
+            "enum": [
+              "UNKNOWN",
+              "SYNCING",
+              "ONLINE",
+              "OFFLINE",
+              "DESYNCED"
+            ],
+            "title": "Device",
+            "type": "string"
+          },
+          "synchronized": {
+            "title": "Synchronized",
+            "type": "boolean"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 0,
+            "title": "Mode Epoch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mqtt",
+          "device",
+          "synchronized",
+          "run_id",
+          "mode_epoch"
+        ],
+        "title": "Connection",
+        "type": "object"
+      },
+      "SessionView": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "plate": {
+            "title": "Plate",
+            "type": "string"
+          },
+          "card_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "slot_id": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "CREATED",
+              "RESERVED",
+              "ENTRY_PENDING",
+              "ACTIVE",
+              "EXIT_PENDING",
+              "RECOVERY",
+              "COMPLETED",
+              "CANCELLED"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "recovery_from_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery From State"
+          },
+          "created_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entry_at": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry At"
+          },
+          "exit_at": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit At"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "plate",
+          "card_id",
+          "slot_id",
+          "state",
+          "recovery_from_state",
+          "created_at",
+          "entry_at",
+          "exit_at",
+          "revision"
+        ],
+        "title": "SessionView",
+        "type": "object"
+      },
+      "AlertView": {
+        "additionalProperties": false,
+        "properties": {
+          "alert_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Alert Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "INFO",
+              "WARNING",
+              "CRITICAL"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "ACKNOWLEDGED",
+              "RESOLVED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "occurrences": {
+            "minimum": 1,
+            "title": "Occurrences",
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alert_id",
+          "code",
+          "severity",
+          "status",
+          "entity_id",
+          "occurrences",
+          "revision"
+        ],
+        "title": "AlertView",
+        "type": "object"
+      },
+      "AuditView": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minimum": 1,
+            "title": "Id",
+            "type": "integer"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "resource": {
+            "title": "Resource",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "correlation_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Correlation Id",
+            "type": "string"
+          },
+          "received_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Received At",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "actor_id",
+          "action",
+          "resource",
+          "outcome",
+          "correlation_id",
+          "received_at",
+          "details"
+        ],
+        "title": "AuditView",
+        "type": "object"
+      },
+      "SessionPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "SessionPage",
+        "type": "object"
+      },
+      "AlertPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AlertPage",
+        "type": "object"
+      },
+      "AuditPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AuditPage",
+        "type": "object"
+      },
+      "Liveness": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Liveness",
+        "type": "object"
+      },
+      "Readiness": {
+        "additionalProperties": false,
+        "properties": {
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "checks": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Checks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ready",
+          "checks"
+        ],
+        "title": "Readiness",
+        "type": "object"
+      },
+      "SimulatorRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "topic": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Topic",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "request_id",
+          "topic",
+          "payload"
+        ],
+        "title": "SimulatorRequest",
+        "type": "object"
+      },
+      "SimulatorAccepted": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "const": true,
+            "title": "Accepted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "title": "SimulatorAccepted",
+        "type": "object"
+      },
+      "CommandView": {
+        "additionalProperties": false,
+        "properties": {
+          "command_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "ERROR",
+              "TIMEOUT"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "dispatch_state": {
+            "enum": [
+              "READY",
+              "ATTEMPTED",
+              "ACKED",
+              "SUPPRESSED",
+              "AMBIGUOUS"
+            ],
+            "title": "Dispatch State",
+            "type": "string"
+          },
+          "deadline_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "ack_at": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ack At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "required": [
+          "command_id",
+          "session_id",
+          "gate_id",
+          "action",
+          "state",
+          "dispatch_state",
+          "deadline_at",
+          "ack_at",
+          "error_code"
+        ],
+        "title": "CommandView",
+        "type": "object"
+      },
+      "Snapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "LIVE",
+              "SIMULATION"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "stream_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Stream Id",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "generated_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotView"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/GateView"
+            },
+            "title": "Gates",
+            "type": "array"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/Connection"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionView"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertView"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "occupied": {
+            "maximum": 4,
+            "minimum": 0,
+            "title": "Occupied",
+            "type": "integer"
+          },
+          "empty": {
+            "maximum": 4,
+            "minimum": 0,
+            "title": "Empty",
+            "type": "integer"
+          },
+          "unknown": {
+            "maximum": 4,
+            "minimum": 0,
+            "title": "Unknown",
+            "type": "integer"
+          },
+          "available": {
+            "maximum": 4,
+            "minimum": 0,
+            "title": "Available",
+            "type": "integer"
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "capacity_exhausted": {
+            "title": "Capacity Exhausted",
+            "type": "boolean"
+          },
+          "open_alert_count": {
+            "minimum": 0,
+            "title": "Open Alert Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema_version",
+          "source",
+          "stream_id",
+          "revision",
+          "generated_at",
+          "slots",
+          "gates",
+          "connection",
+          "sessions",
+          "alerts",
+          "occupied",
+          "empty",
+          "unknown",
+          "available",
+          "full",
+          "capacity_exhausted",
+          "open_alert_count"
+        ],
+        "title": "Snapshot",
+        "type": "object"
+      },
+      "Heartbeat": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Boot Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "status": {
+            "const": "online",
+            "title": "Status",
+            "type": "string"
+          },
+          "uptime_ms": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "title": "Uptime Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "device_id",
+          "boot_id",
+          "connection_id",
+          "seq",
+          "status",
+          "uptime_ms"
+        ],
+        "title": "Heartbeat",
+        "type": "object"
+      },
+      "SlotEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Boot Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 1,
+            "title": "Mode Epoch",
+            "type": "integer"
+          },
+          "slot_id": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "occupied": {
+            "title": "Occupied",
+            "type": "boolean"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "command_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command Id"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "device_id",
+          "boot_id",
+          "connection_id",
+          "seq",
+          "run_id",
+          "mode_epoch",
+          "slot_id",
+          "occupied",
+          "session_id",
+          "command_id"
+        ],
+        "title": "SlotEvent",
+        "type": "object"
+      },
+      "GateAck": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Boot Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 1,
+            "title": "Mode Epoch",
+            "type": "integer"
+          },
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "command_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPENED",
+              "CLOSED",
+              "ERROR"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "device_id",
+          "boot_id",
+          "connection_id",
+          "seq",
+          "run_id",
+          "mode_epoch",
+          "gate_id",
+          "session_id",
+          "command_id",
+          "status",
+          "error_code"
+        ],
+        "title": "GateAck",
+        "type": "object"
+      },
+      "Passage": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Boot Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 1,
+            "title": "Mode Epoch",
+            "type": "integer"
+          },
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "command_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ENTERED",
+              "CLEARED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "device_id",
+          "boot_id",
+          "connection_id",
+          "seq",
+          "run_id",
+          "mode_epoch",
+          "gate_id",
+          "session_id",
+          "command_id",
+          "status"
+        ],
+        "title": "Passage",
+        "type": "object"
+      },
+      "SensorReading": {
+        "additionalProperties": false,
+        "properties": {
+          "slot_id": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "occupied": {
+            "title": "Occupied",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slot_id",
+          "occupied"
+        ],
+        "title": "SensorReading",
+        "type": "object"
+      },
+      "GateReading": {
+        "additionalProperties": false,
+        "properties": {
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "passage": {
+            "enum": [
+              "CLEAR",
+              "ENTERED",
+              "UNKNOWN"
+            ],
+            "title": "Passage",
+            "type": "string"
+          },
+          "active_command_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Command Id"
+          }
+        },
+        "required": [
+          "gate_id",
+          "status",
+          "passage",
+          "active_command_id"
+        ],
+        "title": "GateReading",
+        "type": "object"
+      },
+      "DeviceSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Boot Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "seq": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 1,
+            "title": "Mode Epoch",
+            "type": "integer"
+          },
+          "resync_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Resync Id",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SensorReading"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "gates": {
+            "items": {
+              "$ref": "#/components/schemas/GateReading"
+            },
+            "title": "Gates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "device_id",
+          "boot_id",
+          "connection_id",
+          "seq",
+          "run_id",
+          "mode_epoch",
+          "resync_id",
+          "slots",
+          "gates"
+        ],
+        "title": "DeviceSnapshot",
+        "type": "object"
+      },
+      "Offline": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Boot Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "offline",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "device_id",
+          "boot_id",
+          "connection_id",
+          "status"
+        ],
+        "title": "Offline",
+        "type": "object"
+      },
+      "ResyncRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "resync_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Resync Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "target_boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Target Boot Id",
+            "type": "string"
+          },
+          "target_connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Target Connection Id",
+            "type": "string"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 1,
+            "title": "Mode Epoch",
+            "type": "integer"
+          },
+          "issued_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Issued At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "resync_id",
+          "device_id",
+          "target_boot_id",
+          "target_connection_id",
+          "run_id",
+          "mode_epoch",
+          "issued_at"
+        ],
+        "title": "ResyncRequest",
+        "type": "object"
+      },
+      "CommandPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "command_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "slot_id": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "device_id": {
+            "const": "esp32-01",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "target_boot_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Target Boot Id",
+            "type": "string"
+          },
+          "target_connection_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Target Connection Id",
+            "type": "string"
+          },
+          "run_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "mode_epoch": {
+            "minimum": 1,
+            "title": "Mode Epoch",
+            "type": "integer"
+          },
+          "issued_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "expires_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "clear_event_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clear Event Id"
+          }
+        },
+        "required": [
+          "schema_version",
+          "event_id",
+          "command_id",
+          "gate_id",
+          "action",
+          "session_id",
+          "slot_id",
+          "device_id",
+          "target_boot_id",
+          "target_connection_id",
+          "run_id",
+          "mode_epoch",
+          "issued_at",
+          "expires_at",
+          "clear_event_id"
+        ],
+        "title": "CommandPayload",
+        "type": "object"
+      },
+      "WSMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "parking.snapshot",
+            "title": "Type",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "3.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "stream_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Stream Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Snapshot"
+          }
+        },
+        "required": [
+          "type",
+          "schema_version",
+          "stream_id",
+          "revision",
+          "data"
+        ],
+        "title": "WSMessage",
+        "type": "object"
+      },
+      "RecoveryReview": {
+        "additionalProperties": false,
+        "description": "Read-only operator evidence view; not an action or API endpoint.",
+        "properties": {
+          "session_id": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "state": {
+            "const": "RECOVERY",
+            "title": "State",
+            "type": "string"
+          },
+          "held_slot": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Held Slot",
+            "type": "string"
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Evidence",
+            "type": "array"
+          },
+          "automated_resolution_available": {
+            "const": false,
+            "title": "Automated Resolution Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "session_id",
+          "state",
+          "held_slot",
+          "missing_evidence",
+          "automated_resolution_available"
+        ],
+        "title": "RecoveryReview",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

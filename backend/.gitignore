@@ -5,3 +5,6 @@ data/
 .env
 
 .phase04-backups/
+
+.venv-v3/
+*.secret.json

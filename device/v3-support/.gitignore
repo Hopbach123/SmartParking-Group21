@@ -1,0 +1,6 @@
+.pio/
+config.local.h
+*.secret.json
+diagram.json
+.wokwi-backups/
+*.vcd

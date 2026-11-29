@@ -1,0 +1,42 @@
+[
+  {
+    "check": "CardCreate requires token; CardIssued receipt excludes token",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "All 20 API operations have matching RBAC",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "Explicit six non-terminal states match 3 SQL indexes",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "No recovery/legacy action API",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "Firmware not verified; Python primary",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "RC2 remains not frozen and P02 unauthorized",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "RC1 preserved",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  },
+  {
+    "check": "Source hashes unchanged",
+    "status": "PASS",
+    "scope": "Static/offline only"
+  }
+]

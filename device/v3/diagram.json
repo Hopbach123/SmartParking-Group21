@@ -1,0 +1,557 @@
+{
+  "version": 1,
+  "author": "SmartParking Group21 v3",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 40,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "p01",
+      "top": -180,
+      "left": -260,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "p01_label",
+      "top": -204,
+      "left": -260,
+      "attrs": {
+        "text": "P01 (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "p02",
+      "top": -90,
+      "left": -260,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "p02_label",
+      "top": -114,
+      "left": -260,
+      "attrs": {
+        "text": "P02 (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "p03",
+      "top": 0,
+      "left": -260,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "p03_label",
+      "top": -24,
+      "left": -260,
+      "attrs": {
+        "text": "P03 (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "p04",
+      "top": 90,
+      "left": -260,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "p04_label",
+      "top": 66,
+      "left": -260,
+      "attrs": {
+        "text": "P04 (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "entry_presence",
+      "top": -180,
+      "left": 310,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "entry_presence_label",
+      "top": -204,
+      "left": 310,
+      "attrs": {
+        "text": "ENTRY presence (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "entry_safety",
+      "top": -90,
+      "left": 310,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "entry_safety_label",
+      "top": -114,
+      "left": 310,
+      "attrs": {
+        "text": "ENTRY safety (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "exit_presence",
+      "top": 90,
+      "left": 310,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "exit_presence_label",
+      "top": 66,
+      "left": 310,
+      "attrs": {
+        "text": "EXIT presence (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "exit_safety",
+      "top": 180,
+      "left": 310,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "exit_safety_label",
+      "top": 156,
+      "left": 310,
+      "attrs": {
+        "text": "EXIT safety (left=active)"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "entry_servo",
+      "top": -200,
+      "left": 80,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "entry_servo_label",
+      "top": -228,
+      "left": 80,
+      "attrs": {
+        "text": "ENTRY_SERVO"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "exit_servo",
+      "top": 230,
+      "left": 80,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "exit_servo_label",
+      "top": 202,
+      "left": 80,
+      "attrs": {
+        "text": "EXIT_SERVO"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "entry_arrival",
+      "top": -290,
+      "left": 490,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "entry_arrival_label",
+      "top": -315,
+      "left": 490,
+      "attrs": {
+        "text": "ENTRY_ARRIVAL"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "exit_arrival",
+      "top": -220,
+      "left": 490,
+      "attrs": {
+        "value": "1",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "exit_arrival_label",
+      "top": -245,
+      "left": 490,
+      "attrs": {
+        "text": "EXIT_ARRIVAL"
+      }
+    },
+    {
+      "type": "board-mfrc522",
+      "id": "rfid_entry",
+      "top": -80,
+      "left": 490,
+      "attrs": {
+        "uid": "01:02:03:04"
+      }
+    },
+    {
+      "type": "board-mfrc522",
+      "id": "rfid_exit",
+      "top": 140,
+      "left": 490,
+      "attrs": {
+        "uid": "01:02:03:04"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "p01:2",
+      "esp:13",
+      "green",
+      []
+    ],
+    [
+      "p01:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "p01:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "p02:2",
+      "esp:14",
+      "green",
+      []
+    ],
+    [
+      "p02:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "p02:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "p03:2",
+      "esp:27",
+      "green",
+      []
+    ],
+    [
+      "p03:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "p03:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "p04:2",
+      "esp:26",
+      "green",
+      []
+    ],
+    [
+      "p04:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "p04:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "entry_presence:2",
+      "esp:32",
+      "green",
+      []
+    ],
+    [
+      "entry_presence:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "entry_presence:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "entry_safety:2",
+      "esp:33",
+      "green",
+      []
+    ],
+    [
+      "entry_safety:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "entry_safety:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "exit_presence:2",
+      "esp:21",
+      "green",
+      []
+    ],
+    [
+      "exit_presence:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "exit_presence:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "exit_safety:2",
+      "esp:22",
+      "green",
+      []
+    ],
+    [
+      "exit_safety:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "exit_safety:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "entry_servo:PWM",
+      "esp:18",
+      "orange",
+      []
+    ],
+    [
+      "entry_servo:V+",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "entry_servo:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "exit_servo:PWM",
+      "esp:19",
+      "orange",
+      []
+    ],
+    [
+      "exit_servo:V+",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "exit_servo:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "entry_arrival:2",
+      "esp:34",
+      "purple",
+      []
+    ],
+    [
+      "entry_arrival:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "entry_arrival:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "exit_arrival:2",
+      "esp:35",
+      "purple",
+      []
+    ],
+    [
+      "exit_arrival:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "exit_arrival:3",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "rfid_entry:3.3V",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "rfid_entry:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rfid_entry:RST",
+      "esp:4",
+      "gray",
+      []
+    ],
+    [
+      "rfid_entry:SCK",
+      "esp:25",
+      "orange",
+      []
+    ],
+    [
+      "rfid_entry:MOSI",
+      "esp:23",
+      "blue",
+      []
+    ],
+    [
+      "rfid_entry:MISO",
+      "esp:VP",
+      "green",
+      []
+    ],
+    [
+      "rfid_entry:SDA",
+      "esp:16",
+      "purple",
+      []
+    ],
+    [
+      "rfid_exit:3.3V",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "rfid_exit:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rfid_exit:RST",
+      "esp:4",
+      "gray",
+      []
+    ],
+    [
+      "rfid_exit:SCK",
+      "esp:25",
+      "orange",
+      []
+    ],
+    [
+      "rfid_exit:MOSI",
+      "esp:23",
+      "blue",
+      []
+    ],
+    [
+      "rfid_exit:MISO",
+      "esp:VP",
+      "green",
+      []
+    ],
+    [
+      "rfid_exit:SDA",
+      "esp:17",
+      "purple",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

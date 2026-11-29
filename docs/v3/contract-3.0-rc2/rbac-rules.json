@@ -1,0 +1,200 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v3/auth/login",
+    "roles": [
+      "ANONYMOUS"
+    ],
+    "mode": "ALL",
+    "description": "LoginRequest → LoginResult200; SIMULATION user không login trong LIVE"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/auth/logout",
+    "roles": [
+      "OPERATOR",
+      "ADMIN",
+      "SIMULATION"
+    ],
+    "mode": "ALL",
+    "description": "No body →204, revoke session/WS"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/auth/me",
+    "roles": [
+      "OPERATOR",
+      "ADMIN",
+      "SIMULATION"
+    ],
+    "mode": "ALL",
+    "description": "AuthMe200"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/auth/ws-ticket",
+    "roles": [
+      "OPERATOR",
+      "ADMIN",
+      "SIMULATION"
+    ],
+    "mode": "ALL",
+    "description": "Origin allowlist, Ticket200, one-use30s"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/entry/scan",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "ScanRequest → ScanAccepted202"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/exit/scan",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "ScanRequest → ScanAccepted202"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/parking/snapshot",
+    "roles": [
+      "OPERATOR",
+      "ADMIN",
+      "SIMULATION"
+    ],
+    "mode": "ALL",
+    "description": "Snapshot200; source do server chọn"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/sessions",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "SessionPage200; state/cursor/limit"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/sessions/{session_id}",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "SessionView200 /404"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/gates/{gate_id}/commands/{command_id}",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "CommandView200 /404"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/alerts",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "AlertPage200; status/cursor/limit"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/alerts/{alert_id}/acknowledge",
+    "roles": [
+      "OPERATOR",
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "AlertAction → AlertView200"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/alerts/{alert_id}/resolve",
+    "roles": [
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "AlertAction → AlertView200, active condition409"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/admin/cards",
+    "roles": [
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "CardCreate(request_id,label,card_token) → CardIssued201 không token"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/admin/cards/{card_id}",
+    "roles": [
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "CardState200 chỉ metadata/status/revision"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v3/admin/cards/{card_id}",
+    "roles": [
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "CardUpdate → CardState200"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/audit",
+    "roles": [
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "AuditPage200; correlation_id/cursor/limit"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/simulator/events",
+    "roles": [
+      "SIMULATION"
+    ],
+    "mode": "SIMULATION_TEST_ONLY",
+    "description": "SimulatorRequest →202; qua cùng validation/ingestion"
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "roles": [
+      "ANONYMOUS",
+      "OPERATOR",
+      "ADMIN",
+      "SIMULATION"
+    ],
+    "mode": "ALL",
+    "description": "Liveness200, không secret/DB detail"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/ready",
+    "roles": [
+      "ADMIN"
+    ],
+    "mode": "ALL",
+    "description": "Readiness200/503"
+  }
+]

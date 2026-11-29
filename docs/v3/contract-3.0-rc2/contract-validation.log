@@ -1,0 +1,28 @@
+
+test_all_fixture_schemas (__main__.ContractTests.test_all_fixture_schemas) ... ok
+test_close_requires_clear_evidence (__main__.ContractTests.test_close_requires_clear_evidence) ... ok
+test_command_expiry (__main__.ContractTests.test_command_expiry) ... ok
+test_fractional_expiry_is_chronological (__main__.ContractTests.test_fractional_expiry_is_chronological) ... ok
+test_gate_ack_error_consistency (__main__.ContractTests.test_gate_ack_error_consistency) ... ok
+test_invalid_plate_normalization (__main__.ContractTests.test_invalid_plate_normalization) ... ok
+test_invalid_sequence (__main__.ContractTests.test_invalid_sequence) ... ok
+test_no_v1_path_mutation (__main__.ContractTests.test_no_v1_path_mutation) ... ok
+test_offline_lwt_does_not_accept_seq (__main__.ContractTests.test_offline_lwt_does_not_accept_seq) ... ok
+test_opaque_token_shape (__main__.ContractTests.test_opaque_token_shape) ... ok
+test_openapi_refs_resolve (__main__.ContractTests.test_openapi_refs_resolve) ... ok
+test_partial_sensor_context_rejected (__main__.ContractTests.test_partial_sensor_context_rejected) ... ok
+test_slot_occupied_is_strict_boolean (__main__.ContractTests.test_slot_occupied_is_strict_boolean) ... ok
+test_snapshot4_exact_ids (__main__.ContractTests.test_snapshot4_exact_ids) ... ok
+test_snapshot_requires_two_gates (__main__.ContractTests.test_snapshot_requires_two_gates) ... ok
+test_snapshot_reserved_not_available (__main__.ContractTests.test_snapshot_reserved_not_available) ... ok
+test_snapshot_unknown_not_free (__main__.ContractTests.test_snapshot_unknown_not_free) ... ok
+test_source_unchanged (__main__.ContractTests.test_source_unchanged) ... ok
+test_timestamp_calendar_and_zone (__main__.ContractTests.test_timestamp_calendar_and_zone) ... ok
+test_topic_payload_mismatch (__main__.ContractTests.test_topic_payload_mismatch) ... ok
+test_unknown_extra_field_rejected (__main__.ContractTests.test_unknown_extra_field_rejected) ... ok
+test_ws_revision_and_stream (__main__.ContractTests.test_ws_revision_and_stream) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.013s
+
+OK

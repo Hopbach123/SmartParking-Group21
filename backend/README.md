@@ -64,11 +64,8 @@ Gate state last-known được lưu, nhưng restart confirmed=false; command cò
 
 ## Kiểm thử và giới hạn
 
-Tests dùng temp DB, fake MQTT/clock; real HTTP/WS smoke cũng dùng fixtures cục bộ và không publish MQTT thật. Không coi tests là bằng chứng Wokwi/servo. Xem ../docs/LUU-TRU/phase-04/phase-04-realtime-gate-report.md và ../docs/LUU-TRU/phase-04/phase-04-manual-test.md. Dừng ở giai đoạn 4, không tự chuyển 5.
 
 Tham chiếu API: https://fastapi.tiangolo.com/advanced/websockets/ và https://eclipse.dev/paho/files/paho.mqtt.python/html/client.html.
 
 
 ## Tài liệu hiện hành
-
-Xem [mục lục docs](../docs/README.md) và [báo cáo chung cả ba thành viên](../docs/BAO-CAO-NHOM/README.md). Các báo cáo Phase là tài liệu lịch sử, nay lưu dưới docs/LUU-TRU/.

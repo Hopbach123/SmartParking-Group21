@@ -1,0 +1,2 @@
+ArduinoJson@6.21.5
+MFRC522@1.4.12

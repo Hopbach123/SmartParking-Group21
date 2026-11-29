@@ -1,0 +1,23 @@
+{
+  "API_MQTT_WS_SPEC.md": "68d5f84bbb3c83ea83600c08ad1e78b1be8fe53ef76ee36f41ce1580206d1240",
+  "artifact-manifest.json": "2983d3ccfda72ef004756b3b4425e1941f05a91f0fa0b8e4f0936f240b7fd241",
+  "contract-validation.log": "41e070e3e5b78b5c04dede6064fdf605f52cfccf95dcb31b65dc7b5e561469de",
+  "contract_models_draft.py": "b34900adc8ba106f7ecc412563f5f5bd99e788edb06291e96ac707b87646eb77",
+  "CONTRACT_V3_FINAL.md": "a718b9b5bef44cd8c0c5695ae5b15ad94b962c94de6a70a557ace0b9e5f9c53d",
+  "DATABASE_SCHEMA_V3.md": "30ccf5ddb0c82751867f7e2eee05cdd7bf956fb86289af9a22c0063493a1b161",
+  "DECISIONS_RESOLVED.md": "6e48695c339de65ce338075886bbb1b8971c36a8efb73e0e8e12c03dd477884f",
+  "examples.json": "f1057f1423fe132ae44974c6e609b04d5b390b395010023fb8313b7dcf8b0879",
+  "mqtt-schemas.json": "e8921ff7fb233d148ef7e7affffa312f9e22e8959b6fe102aeb4bc11beb92d10",
+  "openapi-v3-draft.json": "98311915861cdd17ff0d644f93275e3834af1a81bb73e36d57bac1ae5c5d87db",
+  "PHASE_REPORT.md": "0a54bbeb53b3840f2a23b3a24359fcf5b059e1c95a2e0afdc1fa339cea3268fc",
+  "read-manifest.json": "422853904599cb78664e4dc92edb63e313da497e58d880f87c5aa47fd3969220",
+  "requirements-test-matrix.csv": "f310cd3f7124d17c819bf8fb3ecbc25a8b0cda39b84a852a58112cbe9557c719",
+  "REQUIREMENTS_TEST_MATRIX.md": "9dc5d60fd58b393ae21dff95e796d4cd56dbb5128f374b3d3502505f68b14b5e",
+  "schema_v3.review.sql": "e3104f6162c94446463d4ff176049eed685a7b2b2f1cb65117ca7c76609d415f",
+  "SECURITY_AND_FAILURE_RULES.md": "b5fed4068b84c239881cc2a05bdefc075c0f390e2341aa69248b84041c7ff814",
+  "source-hashes.json": "a2c565552de2603717ddc403704b559b125876f5288e022a0478d8c518c07613",
+  "source-integrity.json": "3677c46b36d00a6385c600776f3f7dd96d4d62f097a08f1cb64ef7f58bf606c0",
+  "STATE_MACHINES.md": "33e12cbc344c0801843f9467a9ab2e7fcc6e14fe9b806cb114808cd0372b3fb7",
+  "validate_contract.py": "9c75e7ceffa74ce24c72c2b38fde4f5d0a4b09cb39e1930193e79f9c94983de7",
+  "validation-results.json": "b6138e5c9001f186342dd18cf520af5d28acb2cbfe4d723b2cc75dc194da4241"
+}

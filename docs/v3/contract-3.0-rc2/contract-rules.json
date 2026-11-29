@@ -1,0 +1,75 @@
+{
+  "revision": "3.0-RC2",
+  "status": "USER_APPROVED/FROZEN",
+  "freeze_approved": true,
+  "p02_allowed": true,
+  "slots": [
+    "P01",
+    "P02",
+    "P03",
+    "P04"
+  ],
+  "gates": [
+    "ENTRY",
+    "EXIT"
+  ],
+  "non_terminal": [
+    "CREATED",
+    "RESERVED",
+    "ENTRY_PENDING",
+    "ACTIVE",
+    "EXIT_PENDING",
+    "RECOVERY"
+  ],
+  "terminal": [
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "entry_evidence": [
+    "OPEN_ACK",
+    "ENTERED",
+    "CLEARED",
+    "CLOSE_ACK",
+    "SLOT_OCCUPIED"
+  ],
+  "exit_evidence": [
+    "OPEN_ACK",
+    "ENTERED",
+    "CLEARED",
+    "CLOSE_ACK",
+    "SLOT_EMPTY"
+  ],
+  "replayable_operations": [
+    "entry.scan",
+    "exit.scan",
+    "cards.create",
+    "cards.update",
+    "alerts.acknowledge",
+    "alerts.resolve",
+    "simulator.events"
+  ],
+  "non_replayable_auth": [
+    "auth.login",
+    "auth.logout",
+    "auth.ws-ticket"
+  ],
+  "timeouts_seconds": {
+    "ack": 5,
+    "heartbeat_interval": 10,
+    "heartbeat_timeout": 30,
+    "clear": 30,
+    "session": 60,
+    "resync": 10
+  },
+  "primary_test_device": "PYTHON_MQTT_SIMULATOR",
+  "firmware_v3_verified": false,
+  "recovery_action_api": false,
+  "auto_open_replay": false,
+  "sequence_policy": "GLOBAL_DEVICE_BOOT_FAIL_CLOSED_NO_REORDER_BUFFER_NO_EVENT_REPLAY",
+  "card_registration": "CLIENT_GENERATED_CANONICAL_32_BYTE_TOKEN_HASH_ONLY_RECEIPT_REPLAY",
+  "runtime_modes": [
+    "LIVE",
+    "SIMULATION"
+  ],
+  "frontend_local_mode": "DEMO"
+}

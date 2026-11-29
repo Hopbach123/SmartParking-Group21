@@ -23,9 +23,6 @@ Chạy `npm test`, `npm run dev -- --port 5173 --strictPort`; build `npm run bui
 
 LIVE chỉ đọc ô đỗ, không RESET/UNKNOWN mô phỏng. Chọn ENTRY/EXIT trước khi gửi lệnh cổng. Chỉ phản hồi firmware tương ứng command_id mới xác nhận gate; cần quan sát servo để nghiệm thu phần cứng. Trục/chiều Spline giữ lựa chọn hiện tại, không tự suy đoán trục.
 
-Xem `docs/DATA_CONTRACT.md` và báo cáo `../docs/LUU-TRU/phase-05/phase-05-frontend-live-report.md`.
 
 
 ## Tài liệu hiện hành
-
-Xem [mục lục docs](../docs/README.md) và [báo cáo chung cả ba thành viên](../docs/BAO-CAO-NHOM/README.md). Các báo cáo Phase là tài liệu lịch sử, nay lưu dưới docs/LUU-TRU/.
