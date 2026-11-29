@@ -1,0 +1,4 @@
+
+v3/config.local.h
+v3-support/.pio/
+v3-support/*.secret.json

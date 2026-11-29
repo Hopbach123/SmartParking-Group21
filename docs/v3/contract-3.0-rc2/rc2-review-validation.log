@@ -1,0 +1,36 @@
+
+test_R01_changed_payload_conflict (__main__.ReviewTests.test_R01_changed_payload_conflict) ... ok
+test_R01_concurrent_retries_same_registration (__main__.ReviewTests.test_R01_concurrent_retries_same_registration) ... ok
+test_R01_label_and_secret_validation (__main__.ReviewTests.test_R01_label_and_secret_validation) ... ok
+test_R01_lost_response_retry_one_card (__main__.ReviewTests.test_R01_lost_response_retry_one_card) ... ok
+test_R01_new_id_same_token_conflict (__main__.ReviewTests.test_R01_new_id_same_token_conflict) ... ok
+test_R01_no_token_in_receipt_or_persistent_model (__main__.ReviewTests.test_R01_no_token_in_receipt_or_persistent_model) ... ok
+test_R01_same_payload_receipt_replay (__main__.ReviewTests.test_R01_same_payload_receipt_replay) ... ok
+test_R02_late_evidence_cannot_auto_leave_recovery (__main__.ReviewTests.test_R02_late_evidence_cannot_auto_leave_recovery) ... ok
+test_R02_missing_each_entry_evidence_never_active (__main__.ReviewTests.test_R02_missing_each_entry_evidence_never_active) ... ok
+test_R02_missing_each_exit_evidence_never_release (__main__.ReviewTests.test_R02_missing_each_exit_evidence_never_release) ... ok
+test_R02_passage_order_guard_requires_ack_and_entered (__main__.ReviewTests.test_R02_passage_order_guard_requires_ack_and_entered) ... ok
+test_R02_sensor_before_or_after_close_same_result (__main__.ReviewTests.test_R02_sensor_before_or_after_close_same_result) ... ok
+test_R03_cross_topic_gap_and_late_packet_not_replayed (__main__.ReviewTests.test_R03_cross_topic_gap_and_late_packet_not_replayed) ... ok
+test_R03_duplicate_and_conflict (__main__.ReviewTests.test_R03_duplicate_and_conflict) ... ok
+test_R03_partial_snapshot_not_online (__main__.ReviewTests.test_R03_partial_snapshot_not_online) ... ok
+test_R03_stale_snapshot_and_wrong_epoch_rejected (__main__.ReviewTests.test_R03_stale_snapshot_and_wrong_epoch_rejected) ... ok
+test_R04_concurrent_last_slot (__main__.ReviewTests.test_R04_concurrent_last_slot) ... ok
+test_R04_concurrent_same_card_different_slot (__main__.ReviewTests.test_R04_concurrent_same_card_different_slot) ... ok
+test_R04_concurrent_same_plate_different_card_slot (__main__.ReviewTests.test_R04_concurrent_same_plate_different_card_slot) ... ok
+test_R04_exact_non_terminal_sql_indexes (__main__.ReviewTests.test_R04_exact_non_terminal_sql_indexes) ... ok
+test_R04_plate_canonicalization (__main__.ReviewTests.test_R04_plate_canonicalization) ... ok
+test_R04_recovery_holds_unique_resources (__main__.ReviewTests.test_R04_recovery_holds_unique_resources) ... ok
+test_R05_no_recovery_action_endpoint (__main__.ReviewTests.test_R05_no_recovery_action_endpoint) ... ok
+test_R06_legacy_paths_denied_every_role (__main__.ReviewTests.test_R06_legacy_paths_denied_every_role) ... ok
+test_R06_openapi_rbac_coverage (__main__.ReviewTests.test_R06_openapi_rbac_coverage) ... ok
+test_R06_simulation_live_and_admin_injection_denied (__main__.ReviewTests.test_R06_simulation_live_and_admin_injection_denied) ... ok
+test_R07_all_crash_points_no_auto_publish (__main__.ReviewTests.test_R07_all_crash_points_no_auto_publish) ... ok
+test_R07_committed_ack_preserved (__main__.ReviewTests.test_R07_committed_ack_preserved) ... ok
+test_R08_firmware_not_claimed_verified (__main__.ReviewTests.test_R08_firmware_not_claimed_verified) ... ok
+test_RC1_baseline_preserved (__main__.ReviewTests.test_RC1_baseline_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.011s
+
+OK

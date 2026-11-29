@@ -1,0 +1,14 @@
+{
+  "profile": "smartparking-v3-python-simulation",
+  "hardware_enabled": false,
+  "device_id": "esp32-01",
+  "slots": ["P01", "P02", "P03", "P04"],
+  "gates": ["ENTRY", "EXIT"],
+  "heartbeat_seconds": 10,
+  "observation_refresh_seconds": 10,
+  "device_freshness_seconds": 30,
+  "mqtt_keepalive_seconds": 10,
+  "safety_zone_values": ["CLEAR", "BLOCKED", "UNKNOWN"],
+  "authority": "PostgreSQL leased session; never reacquire automatically",
+  "notes": "No GPIO assignment. Gate safety zone is a local simulator interlock, not a new RC2 wire field."
+}

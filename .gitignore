@@ -1,5 +1,9 @@
 node_modules/
 dist/
+frontend/dist-v3/
+frontend/dist-v3-sensors/
+artifacts/
+debug.log
 .venv/
 venv/
 __pycache__/
@@ -7,5 +11,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!backend/.env.v3-mqtt.example
+!backend/.env.v3-public-demo.example
 .DS_Store
 .vscode/

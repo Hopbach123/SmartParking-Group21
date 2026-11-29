@@ -1,0 +1,7 @@
+{
+  "folders": [
+    { "name": "ESP32 Wokwi - PlatformIO", "path": "device/v3-support" },
+    { "name": "SmartParking source", "path": "." }
+  ],
+  "extensions": { "recommendations": ["platformio.platformio-ide", "wokwi.wokwi-vscode"] }
+}

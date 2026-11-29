@@ -1,0 +1,32 @@
+[
+  {
+    "argv": [
+      "F:\\HocTap\\Nam4\\IOT\\Project_IOT\\SmartParking-Group21\\backend\\.venv\\Scripts\\python.exe",
+      "-B",
+      "-X",
+      "utf8",
+      "C:\\Users\\Admin\\Documents\\Codex\\2026-10-18\\files-mentioned-by-the-user-codex\\outputs\\new-scope-p01-rc2\\validate_contract.py"
+    ],
+    "cwd": "C:\\Users\\Admin\\Documents\\Codex\\2026-10-18\\files-mentioned-by-the-user-codex\\outputs\\new-scope-p01-rc2",
+    "exit_code": 0,
+    "tests": 22,
+    "elapsed_seconds": 0.422,
+    "log": "contract-validation.log",
+    "scope": "OFFLINE_DESIGN_ONLY"
+  },
+  {
+    "argv": [
+      "F:\\HocTap\\Nam4\\IOT\\Project_IOT\\SmartParking-Group21\\backend\\.venv\\Scripts\\python.exe",
+      "-B",
+      "-X",
+      "utf8",
+      "C:\\Users\\Admin\\Documents\\Codex\\2026-10-18\\files-mentioned-by-the-user-codex\\outputs\\new-scope-p01-rc2\\test_review_contract.py"
+    ],
+    "cwd": "C:\\Users\\Admin\\Documents\\Codex\\2026-10-18\\files-mentioned-by-the-user-codex\\outputs\\new-scope-p01-rc2",
+    "exit_code": 0,
+    "tests": 30,
+    "elapsed_seconds": 0.375,
+    "log": "rc2-review-validation.log",
+    "scope": "OFFLINE_DESIGN_ONLY"
+  }
+]

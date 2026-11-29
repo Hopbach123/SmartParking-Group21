@@ -1,0 +1,727 @@
+{
+  "Heartbeat": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Boot Id",
+        "type": "string"
+      },
+      "connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Connection Id",
+        "type": "string"
+      },
+      "seq": {
+        "maximum": 9007199254740991,
+        "minimum": 1,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "status": {
+        "const": "online",
+        "title": "Status",
+        "type": "string"
+      },
+      "uptime_ms": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "title": "Uptime Ms",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "device_id",
+      "boot_id",
+      "connection_id",
+      "seq",
+      "status",
+      "uptime_ms"
+    ],
+    "title": "Heartbeat",
+    "type": "object"
+  },
+  "SlotEvent": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Boot Id",
+        "type": "string"
+      },
+      "connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Connection Id",
+        "type": "string"
+      },
+      "seq": {
+        "maximum": 9007199254740991,
+        "minimum": 1,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "run_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "mode_epoch": {
+        "minimum": 1,
+        "title": "Mode Epoch",
+        "type": "integer"
+      },
+      "slot_id": {
+        "enum": [
+          "P01",
+          "P02",
+          "P03",
+          "P04"
+        ],
+        "title": "Slot Id",
+        "type": "string"
+      },
+      "occupied": {
+        "title": "Occupied",
+        "type": "boolean"
+      },
+      "session_id": {
+        "anyOf": [
+          {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Session Id"
+      },
+      "command_id": {
+        "anyOf": [
+          {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Command Id"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "device_id",
+      "boot_id",
+      "connection_id",
+      "seq",
+      "run_id",
+      "mode_epoch",
+      "slot_id",
+      "occupied",
+      "session_id",
+      "command_id"
+    ],
+    "title": "SlotEvent",
+    "type": "object"
+  },
+  "GateAck": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Boot Id",
+        "type": "string"
+      },
+      "connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Connection Id",
+        "type": "string"
+      },
+      "seq": {
+        "maximum": 9007199254740991,
+        "minimum": 1,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "run_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "mode_epoch": {
+        "minimum": 1,
+        "title": "Mode Epoch",
+        "type": "integer"
+      },
+      "gate_id": {
+        "enum": [
+          "ENTRY",
+          "EXIT"
+        ],
+        "title": "Gate Id",
+        "type": "string"
+      },
+      "session_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Session Id",
+        "type": "string"
+      },
+      "command_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Command Id",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "OPENED",
+          "CLOSED",
+          "ERROR"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "error_code": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Error Code"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "device_id",
+      "boot_id",
+      "connection_id",
+      "seq",
+      "run_id",
+      "mode_epoch",
+      "gate_id",
+      "session_id",
+      "command_id",
+      "status",
+      "error_code"
+    ],
+    "title": "GateAck",
+    "type": "object"
+  },
+  "Passage": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Boot Id",
+        "type": "string"
+      },
+      "connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Connection Id",
+        "type": "string"
+      },
+      "seq": {
+        "maximum": 9007199254740991,
+        "minimum": 1,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "run_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "mode_epoch": {
+        "minimum": 1,
+        "title": "Mode Epoch",
+        "type": "integer"
+      },
+      "gate_id": {
+        "enum": [
+          "ENTRY",
+          "EXIT"
+        ],
+        "title": "Gate Id",
+        "type": "string"
+      },
+      "session_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Session Id",
+        "type": "string"
+      },
+      "command_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Command Id",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "ENTERED",
+          "CLEARED"
+        ],
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "device_id",
+      "boot_id",
+      "connection_id",
+      "seq",
+      "run_id",
+      "mode_epoch",
+      "gate_id",
+      "session_id",
+      "command_id",
+      "status"
+    ],
+    "title": "Passage",
+    "type": "object"
+  },
+  "DeviceSnapshot": {
+    "$defs": {
+      "GateReading": {
+        "additionalProperties": false,
+        "properties": {
+          "gate_id": {
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ],
+            "title": "Gate Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CLOSED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "passage": {
+            "enum": [
+              "CLEAR",
+              "ENTERED",
+              "UNKNOWN"
+            ],
+            "title": "Passage",
+            "type": "string"
+          },
+          "active_command_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Command Id"
+          }
+        },
+        "required": [
+          "gate_id",
+          "status",
+          "passage",
+          "active_command_id"
+        ],
+        "title": "GateReading",
+        "type": "object"
+      },
+      "SensorReading": {
+        "additionalProperties": false,
+        "properties": {
+          "slot_id": {
+            "enum": [
+              "P01",
+              "P02",
+              "P03",
+              "P04"
+            ],
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "occupied": {
+            "title": "Occupied",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slot_id",
+          "occupied"
+        ],
+        "title": "SensorReading",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Boot Id",
+        "type": "string"
+      },
+      "connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Connection Id",
+        "type": "string"
+      },
+      "seq": {
+        "maximum": 9007199254740991,
+        "minimum": 1,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "run_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "mode_epoch": {
+        "minimum": 1,
+        "title": "Mode Epoch",
+        "type": "integer"
+      },
+      "resync_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Resync Id",
+        "type": "string"
+      },
+      "slots": {
+        "items": {
+          "$ref": "#/$defs/SensorReading"
+        },
+        "title": "Slots",
+        "type": "array"
+      },
+      "gates": {
+        "items": {
+          "$ref": "#/$defs/GateReading"
+        },
+        "title": "Gates",
+        "type": "array"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "device_id",
+      "boot_id",
+      "connection_id",
+      "seq",
+      "run_id",
+      "mode_epoch",
+      "resync_id",
+      "slots",
+      "gates"
+    ],
+    "title": "DeviceSnapshot",
+    "type": "object"
+  },
+  "Offline": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Boot Id",
+        "type": "string"
+      },
+      "connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Connection Id",
+        "type": "string"
+      },
+      "status": {
+        "const": "offline",
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "device_id",
+      "boot_id",
+      "connection_id",
+      "status"
+    ],
+    "title": "Offline",
+    "type": "object"
+  },
+  "ResyncRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "resync_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Resync Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "target_boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Target Boot Id",
+        "type": "string"
+      },
+      "target_connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Target Connection Id",
+        "type": "string"
+      },
+      "run_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "mode_epoch": {
+        "minimum": 1,
+        "title": "Mode Epoch",
+        "type": "integer"
+      },
+      "issued_at": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+        "title": "Issued At",
+        "type": "string"
+      }
+    },
+    "required": [
+      "schema_version",
+      "resync_id",
+      "device_id",
+      "target_boot_id",
+      "target_connection_id",
+      "run_id",
+      "mode_epoch",
+      "issued_at"
+    ],
+    "title": "ResyncRequest",
+    "type": "object"
+  },
+  "CommandPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "schema_version": {
+        "const": "3.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "event_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "command_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Command Id",
+        "type": "string"
+      },
+      "gate_id": {
+        "enum": [
+          "ENTRY",
+          "EXIT"
+        ],
+        "title": "Gate Id",
+        "type": "string"
+      },
+      "action": {
+        "enum": [
+          "OPEN",
+          "CLOSE"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
+      "session_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Session Id",
+        "type": "string"
+      },
+      "slot_id": {
+        "enum": [
+          "P01",
+          "P02",
+          "P03",
+          "P04"
+        ],
+        "title": "Slot Id",
+        "type": "string"
+      },
+      "device_id": {
+        "const": "esp32-01",
+        "title": "Device Id",
+        "type": "string"
+      },
+      "target_boot_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Target Boot Id",
+        "type": "string"
+      },
+      "target_connection_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Target Connection Id",
+        "type": "string"
+      },
+      "run_id": {
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "mode_epoch": {
+        "minimum": 1,
+        "title": "Mode Epoch",
+        "type": "integer"
+      },
+      "issued_at": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+        "title": "Issued At",
+        "type": "string"
+      },
+      "expires_at": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$",
+        "title": "Expires At",
+        "type": "string"
+      },
+      "clear_event_id": {
+        "anyOf": [
+          {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Clear Event Id"
+      }
+    },
+    "required": [
+      "schema_version",
+      "event_id",
+      "command_id",
+      "gate_id",
+      "action",
+      "session_id",
+      "slot_id",
+      "device_id",
+      "target_boot_id",
+      "target_connection_id",
+      "run_id",
+      "mode_epoch",
+      "issued_at",
+      "expires_at",
+      "clear_event_id"
+    ],
+    "title": "CommandPayload",
+    "type": "object"
+  }
+}

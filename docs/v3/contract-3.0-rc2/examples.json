@@ -1,0 +1,323 @@
+{
+  "evidence": "SYNTHETIC DESIGN FIXTURES ONLY, NOT RUNTIME",
+  "examples": {
+    "CardCreate": {
+      "request_id": "11111111-1111-4111-8111-111111111111",
+      "label": "CARD-A mock",
+      "card_token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "CardIssued": {
+      "request_id": "11111111-1111-4111-8111-111111111111",
+      "card_id": "22222222-2222-4222-8222-222222222222",
+      "label": "CARD-A mock",
+      "status": "ACTIVE"
+    },
+    "ScanRequest": {
+      "request_id": "11111111-1111-4111-8111-111111111111",
+      "plate": "51A-123.45",
+      "card_token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "ScanAccepted": {
+      "schema_version": "3.0",
+      "request_id": "11111111-1111-4111-8111-111111111111",
+      "decision": "ACCEPTED",
+      "session_id": "22222222-2222-4222-8222-222222222222",
+      "assigned_slot": "P01",
+      "gate_id": "ENTRY",
+      "command_id": "00000008-1111-4111-8111-111111111111",
+      "session_state": "ENTRY_PENDING",
+      "command_state": "PENDING",
+      "stream_id": "00000004-1111-4111-8111-111111111111",
+      "revision": 1
+    },
+    "ErrorResult": {
+      "schema_version": "3.0",
+      "error": {
+        "code": "CARD_DENIED",
+        "message": "Credential denied",
+        "correlation_id": "11111111-1111-4111-8111-111111111111",
+        "request_id": "22222222-2222-4222-8222-222222222222",
+        "retryable": false
+      }
+    },
+    "Heartbeat": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "boot_id": "22222222-2222-4222-8222-222222222222",
+      "connection_id": "00000003-1111-4111-8111-111111111111",
+      "seq": 1,
+      "status": "online",
+      "uptime_ms": 1000
+    },
+    "SlotEvent": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "boot_id": "22222222-2222-4222-8222-222222222222",
+      "connection_id": "00000003-1111-4111-8111-111111111111",
+      "seq": 1,
+      "run_id": "00000004-1111-4111-8111-111111111111",
+      "mode_epoch": 1,
+      "slot_id": "P01",
+      "occupied": true,
+      "session_id": "22222222-2222-4222-8222-222222222222",
+      "command_id": "00000008-1111-4111-8111-111111111111"
+    },
+    "GateAck": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "boot_id": "22222222-2222-4222-8222-222222222222",
+      "connection_id": "00000003-1111-4111-8111-111111111111",
+      "seq": 1,
+      "run_id": "00000004-1111-4111-8111-111111111111",
+      "mode_epoch": 1,
+      "gate_id": "ENTRY",
+      "session_id": "22222222-2222-4222-8222-222222222222",
+      "command_id": "00000008-1111-4111-8111-111111111111",
+      "status": "OPENED",
+      "error_code": null
+    },
+    "Passage": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "boot_id": "22222222-2222-4222-8222-222222222222",
+      "connection_id": "00000003-1111-4111-8111-111111111111",
+      "seq": 1,
+      "run_id": "00000004-1111-4111-8111-111111111111",
+      "mode_epoch": 1,
+      "gate_id": "ENTRY",
+      "session_id": "22222222-2222-4222-8222-222222222222",
+      "command_id": "00000008-1111-4111-8111-111111111111",
+      "status": "ENTERED"
+    },
+    "DeviceSnapshot": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "boot_id": "22222222-2222-4222-8222-222222222222",
+      "connection_id": "00000003-1111-4111-8111-111111111111",
+      "seq": 1,
+      "run_id": "00000004-1111-4111-8111-111111111111",
+      "mode_epoch": 1,
+      "resync_id": "00000006-1111-4111-8111-111111111111",
+      "slots": [
+        {
+          "slot_id": "P01",
+          "occupied": false
+        },
+        {
+          "slot_id": "P02",
+          "occupied": false
+        },
+        {
+          "slot_id": "P03",
+          "occupied": false
+        },
+        {
+          "slot_id": "P04",
+          "occupied": false
+        }
+      ],
+      "gates": [
+        {
+          "gate_id": "ENTRY",
+          "status": "CLOSED",
+          "passage": "CLEAR",
+          "active_command_id": null
+        },
+        {
+          "gate_id": "EXIT",
+          "status": "CLOSED",
+          "passage": "CLEAR",
+          "active_command_id": null
+        }
+      ]
+    },
+    "Offline": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "boot_id": "22222222-2222-4222-8222-222222222222",
+      "connection_id": "00000003-1111-4111-8111-111111111111",
+      "status": "offline"
+    },
+    "ResyncRequest": {
+      "schema_version": "3.0",
+      "resync_id": "00000006-1111-4111-8111-111111111111",
+      "device_id": "esp32-01",
+      "target_boot_id": "22222222-2222-4222-8222-222222222222",
+      "target_connection_id": "00000003-1111-4111-8111-111111111111",
+      "run_id": "00000004-1111-4111-8111-111111111111",
+      "mode_epoch": 1,
+      "issued_at": "2026-11-06T00:00:00Z"
+    },
+    "CommandPayload": {
+      "schema_version": "3.0",
+      "event_id": "11111111-1111-4111-8111-111111111111",
+      "command_id": "00000008-1111-4111-8111-111111111111",
+      "gate_id": "ENTRY",
+      "action": "OPEN",
+      "session_id": "22222222-2222-4222-8222-222222222222",
+      "slot_id": "P01",
+      "device_id": "esp32-01",
+      "target_boot_id": "22222222-2222-4222-8222-222222222222",
+      "target_connection_id": "00000003-1111-4111-8111-111111111111",
+      "run_id": "00000004-1111-4111-8111-111111111111",
+      "mode_epoch": 1,
+      "issued_at": "2026-11-06T00:00:00Z",
+      "expires_at": "2026-11-06T00:00:05Z",
+      "clear_event_id": null
+    },
+    "Snapshot": {
+      "schema_version": "3.0",
+      "source": "LIVE",
+      "stream_id": "11111111-1111-4111-8111-111111111111",
+      "revision": 1,
+      "generated_at": "2026-11-06T00:00:00Z",
+      "slots": [
+        {
+          "slot_id": "P01",
+          "occupancy": "EMPTY",
+          "trusted": true,
+          "reserved_by": null,
+          "received_at": "2026-11-06T00:00:00Z"
+        },
+        {
+          "slot_id": "P02",
+          "occupancy": "EMPTY",
+          "trusted": true,
+          "reserved_by": null,
+          "received_at": "2026-11-06T00:00:00Z"
+        },
+        {
+          "slot_id": "P03",
+          "occupancy": "EMPTY",
+          "trusted": true,
+          "reserved_by": null,
+          "received_at": "2026-11-06T00:00:00Z"
+        },
+        {
+          "slot_id": "P04",
+          "occupancy": "EMPTY",
+          "trusted": true,
+          "reserved_by": null,
+          "received_at": "2026-11-06T00:00:00Z"
+        }
+      ],
+      "gates": [
+        {
+          "gate_id": "ENTRY",
+          "state": "CLOSED",
+          "trusted": true,
+          "confirmed": true,
+          "pending_command_id": null,
+          "owner_session_id": null
+        },
+        {
+          "gate_id": "EXIT",
+          "state": "CLOSED",
+          "trusted": true,
+          "confirmed": true,
+          "pending_command_id": null,
+          "owner_session_id": null
+        }
+      ],
+      "connection": {
+        "mqtt": "CONNECTED",
+        "device": "ONLINE",
+        "synchronized": true,
+        "run_id": "00000004-1111-4111-8111-111111111111",
+        "mode_epoch": 1
+      },
+      "sessions": [],
+      "alerts": [],
+      "occupied": 0,
+      "empty": 4,
+      "unknown": 0,
+      "available": 4,
+      "full": false,
+      "capacity_exhausted": false,
+      "open_alert_count": 0
+    },
+    "WSMessage": {
+      "type": "parking.snapshot",
+      "schema_version": "3.0",
+      "stream_id": "11111111-1111-4111-8111-111111111111",
+      "revision": 1,
+      "data": {
+        "schema_version": "3.0",
+        "source": "LIVE",
+        "stream_id": "11111111-1111-4111-8111-111111111111",
+        "revision": 1,
+        "generated_at": "2026-11-06T00:00:00Z",
+        "slots": [
+          {
+            "slot_id": "P01",
+            "occupancy": "EMPTY",
+            "trusted": true,
+            "reserved_by": null,
+            "received_at": "2026-11-06T00:00:00Z"
+          },
+          {
+            "slot_id": "P02",
+            "occupancy": "EMPTY",
+            "trusted": true,
+            "reserved_by": null,
+            "received_at": "2026-11-06T00:00:00Z"
+          },
+          {
+            "slot_id": "P03",
+            "occupancy": "EMPTY",
+            "trusted": true,
+            "reserved_by": null,
+            "received_at": "2026-11-06T00:00:00Z"
+          },
+          {
+            "slot_id": "P04",
+            "occupancy": "EMPTY",
+            "trusted": true,
+            "reserved_by": null,
+            "received_at": "2026-11-06T00:00:00Z"
+          }
+        ],
+        "gates": [
+          {
+            "gate_id": "ENTRY",
+            "state": "CLOSED",
+            "trusted": true,
+            "confirmed": true,
+            "pending_command_id": null,
+            "owner_session_id": null
+          },
+          {
+            "gate_id": "EXIT",
+            "state": "CLOSED",
+            "trusted": true,
+            "confirmed": true,
+            "pending_command_id": null,
+            "owner_session_id": null
+          }
+        ],
+        "connection": {
+          "mqtt": "CONNECTED",
+          "device": "ONLINE",
+          "synchronized": true,
+          "run_id": "00000004-1111-4111-8111-111111111111",
+          "mode_epoch": 1
+        },
+        "sessions": [],
+        "alerts": [],
+        "occupied": 0,
+        "empty": 4,
+        "unknown": 0,
+        "available": 4,
+        "full": false,
+        "capacity_exhausted": false,
+        "open_alert_count": 0
+      }
+    }
+  }
+}
