@@ -1,0 +1,10 @@
+# Isolated worker only; never install into .venv-v3.
+paddlepaddle==3.3.1
+paddleocr==3.8.0
+opencv-contrib-python>=4.10,<5
+numpy>=1.26,<3
+Pillow>=11,<13
+fastapi==0.145.0
+uvicorn>=0.30,<1
+httpx>=0.28,<1
+pytest>=8,<10

@@ -130,7 +130,8 @@ def test_exit_raw_sql_cannot_skip_verification_or_use_pool(exit_case):
 def test_exit_migration_roundtrip_preserves_entry_history(recovery_case):
     owner,app=recovery_case[:2]
     with app.transaction() as s:before=s.scalar(text('select count(*) from sp_v3.gate_commands'))
-    owner.migrate('0010_gate_recovery',downgrade=True);owner.migrate('head')
+    # Exercise this migration's own roundtrip, independently of newer heads.
+    owner.migrate('0010_gate_recovery',downgrade=True);owner.migrate('0011_exit_recovery')
     with app.transaction() as s:
         assert s.scalar(text('select count(*) from sp_v3.gate_commands'))==before
     with owner.transaction() as s:

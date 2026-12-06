@@ -9,6 +9,9 @@ flowchart LR
  B <--> P[(PostgreSQL)]
  B <-->|REST và WebSocket| R[React dashboard]
  X[MQTTX quan sát] --- M
+ R -->|Ảnh hoặc yêu cầu capture| B
+ B <-->|HTTP loopback có khóa, ngoài transaction| O[OCR worker CPU / venv riêng]
+ O --- I[Model và ảnh ngoài Git]
 ```
 
 Danh tính thiết bị là `esp32-01`, bốn ô P01–P04, hai gate ENTRY/EXIT. Hai reader `rfid-entry` và `rfid-exit` được khai báo trước. MQTT không tự tạo thiết bị mới. Bộ `device/v3/sketch.ino`, `diagram.json` và `libraries.txt` là source chuẩn. PlatformIO bao gồm cùng sketch và đồng bộ diagram để chạy trên VS Code.
@@ -107,6 +110,40 @@ API ADMIN là `/api/v3-ext/gate-recovery/v1/requests` cho ENTRY và `/api/v3-ext
 MQTT dùng namespace `smartparking/group21/v3/ext/gate-recovery/v{1|2}/gates/{gate}/{check|close|observation|ack}` với schema `gate-recovery/1` hoặc `gate-recovery/2`. CHECK có hạn 10 giây, CLOSE 5 giây; kiểm challenge, gate/session, run/epoch/boot/connection. Extension không tiêu thụ sequence RC2. Firmware đọc lại GPIO trước chuyển động; vật cản khi đang đóng khiến chuyển động dừng và giữ RECOVERY.
 
 BLOCKED/UNKNOWN, thiếu phản hồi, mất lease, restart, disconnect, ACK sai/mất/muộn hoặc chưa biết xe ở đâu đều giữ tài nguyên để xác minh. Ô EMPTY và PUBACK không chứng minh xe đã ra hoặc cổng đã đóng. Lệnh terminal cũ giữ nguyên trong lịch sử. Quyền ghi tiếp tục nằm trên session PostgreSQL giữ lease; publish sau COMMIT.
+
+## ANPR và ranh giới transaction
+
+Migration bổ sung `0012_anpr` tạo `sp_v3_ext.anpr_recognitions`. Không đổi wire RC2 hoặc migration cũ. REST extension `/api/v3-ext/anpr/v1` chỉ dành cho ADMIN/OPERATOR, bổ sung nhận diện và xác nhận bằng recognition ID; authorize thủ công hiện có vẫn hoạt động.
+
+```mermaid
+sequenceDiagram
+ participant UI as React
+ participant BE as FastAPI owner
+ participant PG as PostgreSQL leased session
+ participant OCR as OCR worker
+ UI->>BE: Ảnh + request ID, hoặc capture theo gate
+ BE->>PG: Kiểm tra arrival, chụp context, tạo PROCESSING
+ PG-->>BE: COMMIT
+ BE->>OCR: Pixel ảnh, không có đáp án hay session nghiệp vụ
+ OCR-->>BE: Raw text, normalized plate, score, timing
+ BE->>PG: Kiểm tra lại context và lưu kết quả
+ PG-->>BE: READY hoặc STALE/FAILED/REJECTED
+ BE-->>UI: Recognition ID và nguồn ảnh
+ UI->>BE: Nhân viên xác nhận recognition + RFID + revision
+ BE->>PG: Recheck context, authorize FSM và consume atomically
+ PG-->>BE: COMMIT intent/outbox
+ Note over BE,PG: MQTT dispatch tiếp tục cơ chế lease/outbox hiện hành
+```
+
+Context do backend lấy từ arrival hiện hành: gate, generation, boot, connection, run và device mode epoch. Thời hạn job tối đa 30 giây, không vượt hạn arrival. PostgreSQL kiểm lại current context tại INSERT, READY và CONSUMED. Kết quả trễ, resync, offline, gate không tin cậy, sai arrival hoặc revision không được dùng để authorize. Một recognition chỉ dùng cho đúng lượt; ảnh đã READY/CONSUMED không được dùng cho arrival khác. Không suy vị trí xe từ ảnh simulator/upload.
+
+Tất cả authoritative DML đi qua chính session giữ writer lease, kể cả bảng ANPR mới. OCR, lưu file ảnh và HTTP chạy ngoài transaction/lock; worker dùng venv riêng, không được cấp DB credential, không publish MQTT. Lease chết thì transaction chết và runtime fail-closed theo cơ chế hiện hành. Không có transaction PostgreSQL/MQTT/OCR phân tán.
+
+Worker khởi tạo model một lần, kiểm checksum và warm-up. Giới hạn ảnh 2 MiB/8 triệu pixel, chỉ PNG/JPEG, hàng đợi hữu hạn, timeout và health. Backend chỉ cho phép URL worker loopback có khóa riêng. Ảnh cùng hash chưa đủ tin cậy nếu context đã thay đổi. Confidence là điểm model, không phải xác suất xe thuộc đúng chủ.
+
+MVP dùng detector mobile và recognizer tiếng Anh của PaddleOCR; không thay ký tự O/0 hay ép OCR khớp session. Fast Path đọc ảnh gốc; Recovery thử hữu hạn 90/180/270 và lật, từ chối nhiều biển hợp lệ khác nhau. `rotation_applied` mô tả phép sửa đã thực hiện; không giả định có orientation classifier. Nguồn `LIVE_CAMERA`/`VIRTUAL_CAMERA` chỉ đến từ adapter camera đã cấu hình ở worker; frontend không được tự khai báo nguồn camera. Camera, deskew, perspective và consensus phải được đánh giá riêng với OCR ảnh mô phỏng.
+
+Ảnh/evidence/model nằm ngoài Git theo `storage_root`. Chỉ lưu provenance, hash, kết quả và audit cần thiết trong DB. Nhân viên sửa kết quả cần lý do; audit giữ cả OCR gốc và giá trị xác nhận. API capture kiểm context trước chụp, sau chụp và trước authorize; camera rớt hoặc OCR lỗi không được tạo quyền mở cổng.
 
 ## Kiểm chứng runtime
 

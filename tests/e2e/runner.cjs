@@ -14,6 +14,7 @@ fs.mkdirSync(out,{recursive:false});
 const recorder = path.resolve(option('observer'));
 const suite = process.argv.includes('--suite') ? option('suite') : 'smoke';
 const rounds = process.argv.includes('--rounds') ? Number(option('rounds')) : 3;
+const anprMode=process.argv.includes('--anpr');
 const users = JSON.parse(fs.readFileSync(path.join(process.env.TEMP,'spv3-demo-'+option('run'),'demo-users.secret.json')));
 // Prefer the declared local dependency. An explicit module path also supports
 // a preinstalled tool cache without depending on one Windows user's TEMP path.
@@ -61,7 +62,8 @@ async function physical(control,value) {
  fs.writeFileSync(path.join(out,'pending-action.json'),JSON.stringify(request,null,2));
  log('WOKWI_ACTION_REQUEST',request);
  await wait(()=>fs.existsSync(path.join(out,'acks',id+'.json')),'actual UI action '+control,600000);
- const ack=JSON.parse(fs.readFileSync(path.join(out,'acks',id+'.json')));
+ // Windows PowerShell may emit a UTF-8 BOM in a local driver acknowledgement.
+ const ack=JSON.parse(fs.readFileSync(path.join(out,'acks',id+'.json'),'utf8').replace(/^\uFEFF/,''));
  assert.equal(ack.id,id);assert.equal(ack.status,'DELIVERED');
  fs.appendFileSync(path.join(out,'wokwi-actions.ndjson'),JSON.stringify({...request,ack})+'\n');
  fs.unlinkSync(path.join(out,'pending-action.json'));
@@ -161,10 +163,26 @@ async function arrive(gateName,label) {
   }
  }
 }
+async function recognizePlate(panel,gateName,plate){
+ const region=panel.getByTestId('anpr-'+gateName);
+ if(!await region.evaluate(e=>e.open))await region.locator('summary').click();
+ await region.getByText('OCR sẵn sàng',{exact:true}).waitFor();
+ await region.getByLabel('Biển số tạo ảnh',{exact:true}).fill(plate);
+ await region.getByLabel('Bố cục',{exact:true}).selectOption(plate.length===9?'MOTORCYCLE':'CAR');
+ await region.getByRole('button',{name:'Tạo ảnh biển số',exact:true}).click();
+ const response=page.waitForResponse(r=>/\/anpr\/v1\/arrivals\/[^/]+\/recognitions$/.test(r.url()));
+ await region.getByRole('button',{name:'Nhận diện cho lượt xe',exact:true}).click();
+ const r=await response;assert.equal(r.status(),202);const value=await r.json();
+ assert.equal(value.plate_normalized,plate);assert.equal(value.usable,true);assert.equal(value.image_source,'SIMULATED_IMAGE');
+ assert.equal(await panel.locator(':scope > form').getByLabel(gateName==='ENTRY'?'Biển số xe':'Biển số đã đối chiếu',{exact:true}).inputValue(),plate,'Plate must be filled from real OCR');
+ log('ACTUAL_OCR_BOUND_TO_ARRIVAL',{recognition_id:value.recognition_id,arrival_id:value.arrival_id,image_sha256:value.image_sha256,gate:gateName,plate,confidence:value.confidence});
+ return value;
+}
 async function authorize(panel,gateName,plate) {
  sql(); // Prove observer liveness before the irreversible OPEN workflow.
  const form=panel.locator(':scope > form');
- await form.getByLabel(gateName==='ENTRY'?'Biển số xe':'Biển số đã đối chiếu',{exact:true}).fill(plate);
+ if(anprMode)await recognizePlate(panel,gateName,plate);
+ else await form.getByLabel(gateName==='ENTRY'?'Biển số xe':'Biển số đã đối chiếu',{exact:true}).fill(plate);
  const response=page.waitForResponse(r=>/\/arrivals\/[^/]+\/authorize$/.test(r.url())&&r.request().method()==='POST');
  await form.getByRole('button',{name:gateName==='ENTRY'?'Cấp thẻ & cho vào':'Xác nhận xe ra',exact:true}).click({clickCount:gateName==='ENTRY'&&process.argv.includes('--double-click-entry')?2:1});
  const r=await response;assert.equal(r.status(),202,JSON.stringify(await r.json()));
@@ -194,7 +212,8 @@ async function depart(session) {
 async function exit(session,{wrongPlate=false,cross=crossing}={}) {
  const panel=await arrive('EXIT',session.label);
  if(wrongPlate){
-  await panel.getByLabel('Biển số đã đối chiếu',{exact:true}).fill('WRONG999');
+  if(anprMode)await recognizePlate(panel,'EXIT','99A99999');
+  else await panel.getByLabel('Biển số đã đối chiếu',{exact:true}).fill('WRONG999');
   const before=rows('sp_v3.gate_commands').length;
   const response=page.waitForResponse(r=>/\/arrivals\/[^/]+\/authorize$/.test(r.url())&&r.request().method()==='POST');
   await panel.getByRole('button',{name:'Xác nhận xe ra',exact:true}).click();
@@ -224,9 +243,10 @@ async function returnCard(session) {
 }
 async function mainRound(round) {
  const suffix=round===1?'':String(round);
+ const plates=anprMode?[`51A${10000+round*10+1}`,`59B${100000+round*10+2}`,`30F${10000+round*10+3}`]:['DEMO101'+suffix,'DEMO202'+suffix,'DEMO303'+suffix];
  let a,b,c;
- await test('R'+round+'-TC-MAIN-01',async()=>{a=await enter('Blue','DEMO101'+suffix)});
- await test('R'+round+'-TC-MAIN-02',async()=>{b=await enter('Green','DEMO202'+suffix);assert.notEqual(a.slot_id,b.slot_id)});
+ await test('R'+round+'-TC-MAIN-01',async()=>{a=await enter('Blue',plates[0])});
+ await test('R'+round+'-TC-MAIN-02',async()=>{b=await enter('Green',plates[1]);assert.notEqual(a.slot_id,b.slot_id)});
  await test('R'+round+'-TC-MAIN-03',async()=>{
   const p=await parking(),e=await extension();assert.equal(p.available,2);
   assert.equal(p.slots.filter(s=>s.occupancy==='OCCUPIED').length,2);
@@ -237,10 +257,21 @@ async function mainRound(round) {
  await test('R'+round+'-TC-MAIN-04',async()=>{await depart(a);assert.equal((await parking()).available,2)});
  await test('R'+round+'-TC-MAIN-05-06',()=>exit(a,{wrongPlate:true}));
  await test('R'+round+'-TC-MAIN-07',()=>returnCard(a));
- await test('R'+round+'-TC-MAIN-08',async()=>{c=await enter('Blue','DEMO303'+suffix);assert.notEqual(c.session_id,a.session_id);await depart(c);await exit(c);await returnCard(c)});
+ await test('R'+round+'-TC-MAIN-08',async()=>{c=await enter('Blue',plates[2]);assert.notEqual(c.session_id,a.session_id);await depart(c);await exit(c);await returnCard(c)});
  await test('R'+round+'-TC-MAIN-09',async()=>{await depart(b);await exit(b);await returnCard(b);
   await wait(async()=>(await parking()).available===4,'four available');
   assert.equal(rows('sp_v3.parking_sessions').filter(s=>!['COMPLETED','CANCELLED'].includes(s.state)).length,0);
+ });
+}
+async function activeSessionExit() {
+ assert(process.argv.includes('--session'),'Explicit existing session ID required');
+ const held=rows('sp_v3.parking_sessions').find(s=>s.session_id===option('session')&&s.state==='ACTIVE');assert(held);
+ const inventory=(await extension()).pool_cards.find(c=>c.card_id===held.card_id&&c.state==='IN_USE');assert(inventory&&['Blue','Green'].includes(inventory.label));
+ const session={session_id:held.session_id,slot_id:held.slot_id,plate:held.plate_normalized,label:inventory.label};
+ await test('EXISTING-ACTIVE-EXIT-AND-RETURN',async()=>{
+  if((await parking()).slots.some(p=>p.slot_id===held.slot_id&&p.occupancy==='OCCUPIED'))await depart(session);
+  else assert(rows('sp_v3_ext.slot_departures').some(d=>d.session_id===held.session_id&&!d.invalidated_at),'Requires real current departure evidence');
+  await physical('EXIT_ARRIVAL','OFF');await exit(session);await returnCard(session);
  });
 }
 async function resumeFirstRound(checkpoint) {
@@ -747,7 +778,10 @@ async function exitRecoveryActual() {
   assert.equal(result.session_id,held.session_id);assert.notEqual(result.command_id,original.command_id);
   await crossing('EXIT',session);
   await wait(()=>rows('sp_v3.parking_sessions').some(s=>s.session_id===held.session_id&&s.state==='COMPLETED'),'same vehicle COMPLETED after fresh EXIT');
-  await returnCard(session);assert.equal((await parking()).available,4);
+  await returnCard(session);
+  const remaining=rows('sp_v3.parking_sessions').filter(s=>!['COMPLETED','CANCELLED'].includes(s.state));
+  assert.equal((await parking()).available,4-remaining.length);
+  assert(remaining.every(s=>s.state==='ACTIVE'),'Other vehicles must remain ACTIVE, not be released by this recovery');
  });
 }
 async function run() {
@@ -760,6 +794,7 @@ async function run() {
   else if(suite==='qr')await qrRegression();
   else if(suite==='recovery')await recoveryHold();
   else if(suite==='recovery-resume')await recoveryResume();
+  else if(suite==='active-exit')await activeSessionExit();
   else if(suite==='nopark-safety')await noParkAndSafety();
   else if(suite==='pause-idle')await idlePauseReconnect();
   else if(suite==='wrong-slot')await wrongSlotAndMove();
@@ -775,6 +810,12 @@ async function run() {
    assert.equal(rows('sp_v3.gate_commands').length,before);
   }
   else if(suite==='main'){
+   if(anprMode){
+    assert(!process.argv.includes('--resume-first-entry')&&!process.argv.includes('--resume-checkpoint'),'ANPR main requires its own checkpoint, not a legacy manual-plate checkpoint');
+    assert.equal((await parking()).available,4,'Finish existing held vehicle workflows before ANPR main; never reset DB');
+    await card('Blue','AVAILABLE');await card('Green','AVAILABLE');
+    assert.equal(rows('sp_v3.parking_sessions').filter(s=>!['COMPLETED','CANCELLED'].includes(s.state)).length,0);
+   }
    if(process.argv.includes('--resume-checkpoint')||process.argv.includes('--resume-first-entry')){
     await resumeFirstRound(JSON.parse(fs.readFileSync(option(process.argv.includes('--resume-first-entry')?'resume-first-entry':'resume-checkpoint'))));
     for(let i=2;i<=rounds;i++)await mainRound(i);

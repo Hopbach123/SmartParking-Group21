@@ -244,4 +244,28 @@ Không kéo dài ca safety trong phần demo chính nếu muốn tiếp tục lu
 
 “Nhóm tách lượt xe chờ, xác minh RFID, xe đi qua cổng và xe chiếm ô đỗ thành các bằng chứng riêng. Backend cấp thẻ và ô theo phiên, kiểm tra đúng thẻ/biển số tại EXIT và chỉ hoàn tất khi đủ evidence. Cảm biến EMPTY chưa đồng nghĩa xe đã rời bãi. Thẻ được thu hồi để dùng lại cho xe khác; khi dữ liệu mất tin cậy, hệ thống giữ trạng thái để xác minh.”
 
-Đây là mô phỏng phần mềm với công tắc logic, hai MFRC522 và hai servo trong Wokwi. Biển số được nhân viên nhập/đối chiếu, chưa có OCR. Broker public hiện tại phục vụ dữ liệu demo; kết quả không phải nghiệm thu bãi xe phần cứng thật hoặc toàn bộ fault matrix.
+Đây là mô phỏng phần mềm với công tắc logic, hai MFRC522 và hai servo trong Wokwi. Biển số có thể nhập thủ công hoặc nhận diện bằng OCR ảnh rồi được nhân viên đối chiếu. Broker public hiện tại phục vụ dữ liệu demo; kết quả không phải nghiệm thu bãi xe phần cứng thật hoặc toàn bộ fault matrix.
+
+## Nhận diện biển số ANPR
+
+Khởi động worker theo README hoặc thêm `--anpr-config C:/SmartParking-ANPR/worker.secret.json --frontend` vào launcher. Các tài khoản ADMIN/OPERATOR hiện có tiếp tục sử dụng; không sinh tài khoản mới khi `--resume` cùng run.
+
+1. Mở **Nhận diện biển số · ENTRY** trong khu Tiếp nhận và trả xe. Có thể thử ảnh trước khi có xe chờ: nhập biển số như `51A12345`, chọn một dòng/hai dòng, bấm **Tạo ảnh biển số** → **Thử OCR ảnh**. Kết quả này chỉ xem thử, chưa đủ để xác nhận xe.
+2. Wokwi bật ENTRY ARRIVAL. Tạo hoặc tải ảnh mới tại đúng panel ENTRY rồi bấm **Nhận diện cho lượt xe**. OCR đọc pixel ảnh; chuỗi nhập để tạo ảnh không được gửi làm đáp án.
+3. TAP thẻ tại reader ENTRY. Có thể quẹt trước OCR hoặc sau OCR, miễn cả hai còn hiệu lực cho đúng lượt chờ. App điền kết quả OCR vào ô xác nhận. Kiểm tra và bấm **Cấp thẻ & cho vào**.
+4. Nếu sửa kết quả OCR, nhập lý do hiệu chỉnh. App gửi recognition ID cùng revision, thẻ RFID và biển số đã xác nhận. Đọc sai/timeout/hết hạn thì nhận diện lại hoặc chọn **Nhập biển số thủ công**; không tự mở cổng.
+5. Sau OPEN ACK, thực hiện presence trái → phải, safety CLEAR; đợi CLOSE ACK rồi bật đúng slot OCCUPIED để đạt ACTIVE như luồng thường.
+6. EXIT: đưa slot EMPTY, bật EXIT ARRIVAL, TAP cùng thẻ; chụp/tạo/tải **ảnh EXIT mới** và nhận diện tại panel EXIT. Không dùng lại recognition hay ảnh ENTRY. Biển số sai phải bị từ chối; không sửa OCR theo phiên một cách tự động.
+7. Hoàn tất passage/safety/CLOSE để đạt COMPLETED, rồi xác nhận đã thu hồi thẻ. OCR không thay thế bước trả thẻ.
+
+Mỗi ảnh hiện nhãn nguồn: ảnh mô phỏng, ảnh tải lên, camera thực hoặc camera ảo. Nút **Chụp camera cổng** chỉ bật khi nguồn camera đã được cấu hình cho gate đó. Tệp cấu hình riêng có thể khai báo `camera_sources.ENTRY` hoặc `EXIT` với `enabled`, `index` (0–9), `kind` (`LIVE_CAMERA`/`VIRTUAL_CAMERA`) và `roi` tùy chọn `[x,y,width,height]`. Chỉ bật sau khi xác định đúng camera được phép sử dụng, rồi khởi động lại worker. Ảnh upload không được gắn nhãn camera.
+
+Khi OCR không sẵn sàng, luồng nhập thủ công vẫn dùng được. READY của worker khác ONLINE/synchronized của ESP32. Nếu ESP32 offline, gate UNKNOWN, arrival hết hạn hoặc phiên RECOVERY, không nhận lượt mới để né giữ chỗ; xử lý theo mục phục hồi. Biển số đặc biệt ngoài định dạng OCR hiện hỗ trợ cần đối chiếu thủ công. Ảnh rõ, đã crop biển số cho kết quả ổn định hơn ảnh toàn cảnh.
+
+Kiểm tra nhanh OCR thật, không tác động cổng:
+
+```powershell
+& C:/SmartParking-ANPR/venv/Scripts/python.exe -B backend/tools/benchmark_anpr.py --quick --out C:/SmartParking-ANPR/benchmarks/my-smoke-01
+```
+
+Mỗi lần chọn thư mục output mới. OCR ảnh, fixture API/SQL và Wokwi E2E là các lớp bằng chứng riêng. Kết quả OCR trên ảnh rõ không chứng minh webcam hoặc hai xe trên Wokwi đã hoàn tất.

@@ -15,9 +15,26 @@ Hướng dẫn thao tác đầy đủ nằm trong [USER_GUIDE](docs/USER_GUIDE.m
 - Với API ở cổng 58003, chạy `node frontend/node_modules/vite/bin/vite.js --config frontend/vite-sensors.config.js` rồi mở `http://127.0.0.1:5174`.
 - Với API ở cổng 58004, dùng `frontend/vite-public-demo.config.js` và mở `http://127.0.0.1:5175`.
 
-Có thể đặt `SPV3_API_PORT=48104` cho Vite và dùng cùng `--api-port 48104` ở launcher khi Windows dành riêng cổng mặc định. Thêm `--resume` và giữ cùng `--run` để mở lại DB cùng tài khoản đã tạo, đồng thời chọn thư mục evidence mới. Migration head hiện tại là `0011_exit_recovery`; DB cũ cần được kiểm tra và nâng cấp riêng trước khi resume.
+Có thể đặt `SPV3_API_PORT=48104` cho Vite và dùng cùng `--api-port 48104` ở launcher khi Windows dành riêng cổng mặc định. Thêm `--resume` và giữ cùng `--run` để mở lại DB cùng tài khoản đã tạo, đồng thời chọn thư mục evidence mới. Migration head hiện tại là `0012_anpr`; DB cũ cần được sao lưu, kiểm tra và nâng cấp riêng trước khi resume. Không tạo DB mới để thay thế một phiên đang xử lý dở.
 
 Giữ mật khẩu, khóa và file cấu hình cá nhân ngoài source. Dashboard có chế độ DEMO cục bộ để xem giao diện.
+
+## Nhận diện biển số
+
+ANPR bổ sung OCR ảnh một dòng/hai dòng bằng PaddleOCR trên CPU. Worker dùng virtualenv riêng, không có quyền PostgreSQL hay MQTT. Nhân viên kiểm tra kết quả rồi mới xác nhận cho xe vào/ra; RFID, passage, safety và ACK vẫn bắt buộc.
+
+```powershell
+& backend/.venv-v3/Scripts/python.exe -B backend/tools/setup_anpr.py
+& backend/.venv-v3/Scripts/python.exe -B backend/tools/start_anpr.py
+```
+
+Môi trường, model, ảnh và evidence mặc định ở `C:/SmartParking-ANPR/`; không cài OCR vào venv backend. Lần đầu worker tải hai model mobile chính thức và kiểm checksum trong `backend/anpr_worker/models.json`. Dependency đã khóa trong `backend/requirements-anpr-lock.txt`.
+
+Nguồn tích hợp: [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [tài liệu OCR](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/OCR.html) và [giấy phép Apache-2.0 của repository](https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE). Model weights lấy từ registry chính thức; không đưa vào Git.
+
+Thêm `--anpr-config C:/SmartParking-ANPR/worker.secret.json --frontend` vào lệnh launcher hiện hành để dùng OCR và mở frontend cùng backend. Có thể dùng worker đang chạy; launcher chỉ dừng các tiến trình con do chính nó khởi động. Nếu worker không sẵn sàng, vẫn dùng nhập biển số thủ công. Xem [workflow ANPR](docs/USER_GUIDE.md#nhận-diện-biển-số-anpr) trước khi demo.
+
+Ảnh simulator/upload chỉ tham gia workflow khi bật `allow_demo_images` trong cấu hình riêng và backend ở `SIMULATION/test`. Chúng không chứng minh có xe thật tại cổng. Camera chỉ được mở khi đã đăng ký nguồn riêng cho từng gate; không mặc định bật webcam.
 
 ## Kiểm thử giao diện và Wokwi
 

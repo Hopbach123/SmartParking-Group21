@@ -325,4 +325,6 @@ def create_app(settings):
    except Exception:pass
  from .extension_api import install
  install(app,db,transport,auth,body,ApiError,rate,settings)
+ from .anpr_api import install as install_anpr
+ install_anpr(app,db,transport,auth,ApiError,settings)
  return app

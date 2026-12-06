@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import {gateWorkflow,selectEnrollment} from './rfid-workflow.mjs';
 import {LostCardExit,RFIDInventory,SessionExceptions,rfidError,stageLabels} from './rfid-operations.jsx';
 import {GatePassageGuide} from './passage-guide.jsx';
+import {ANPRPanel} from './anpr.jsx';
 
 export function ClaimPage(){
  const [claim]=useState(()=>{const p=new URLSearchParams(location.hash.slice(7));history.replaceState(null,'',location.pathname);return {enrollment_id:p.get('id'),token:p.get('token')}});
@@ -20,6 +21,9 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
  const [label,setLabel]=useState(''),[plate,setPlate]=useState(''),[created,setCreated]=useState(null),[qr,setQR]=useState(''),[origin,setOrigin]=useState(location.origin),[reader,setReader]=useState('rfid-entry');
  const [selectedEnrollmentId,setSelectedEnrollmentId]=useState(null);
  const [now,setNow]=useState(Date.now()),[plates,setPlates]=useState({});const intents=useRef(new Map()),createIntent=useRef(null),pending=useRef(false);
+ const [recognitions,setRecognitions]=useState({}),[corrections,setCorrections]=useState({});
+ const manualANPR=useRef(new Set());
+ const anprFilled=useRef(new Map()),anprApplied=useRef(new Set());
  useEffect(()=>{if(!active)return;let cancelled=false,ws,timer,attempt=0,lastMessage=0;
   async function connect(){if(cancelled)return;try{
    const ticket=await apiRef.current('/auth/ws-ticket',{method:'POST'});if(cancelled)return;
@@ -66,6 +70,9 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
   const left=a?Math.max(0,Math.ceil((Date.parse(a.expires_at)-now)/1000)):0;
   const isEntry=gate==='ENTRY';
   const confirmedPlate=plates[a?.arrival_id]??'';
+  const recognition=recognitions[a?.arrival_id];
+  const recognitionValid=recognition?.usable&&recognition.recognition_status==='READY'&&now<Date.parse(recognition.expires_at);
+  const correctionRequired=recognitionValid&&confirmedPlate.toUpperCase().replace(/[ .-]/g,'')!==recognition.plate_normalized;
   const cardReady=card?(isEntry?card.state==='AVAILABLE':card.state==='IN_USE'&&!!session):!!binding;
   const title=isEntry?'Cổng vào · ENTRY':'Cổng ra · EXIT';
   const heldRecovery=session?.state==='RECOVERY';
@@ -82,11 +89,28 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
   {session&&['ENTRY_PENDING','EXIT_PENDING'].includes(session.state)&&session.stage!=='INSIDE_WAITING_SLOT'&&<p className="rfid-help">Sau khi cổng mở và ACK được chấp nhận, hoàn tất presence trái → phải và safety phải/CLEAR trong 30 giây. Còn vật cản thì giữ safety BLOCKED; quá hạn hệ thống giữ RECOVERY để xác minh.</p>}
   <GatePassageGuide session={session} gate={parkingSnapshot?.gates?.find(g=>g.gate_id===gate)} intent={gateIntents[gate]} api={api} generatedAt={parkingSnapshot?.generated_at}/>
   {heldRecovery&&<p>ADMIN mở mục <a href="#session-exceptions">Điều chỉnh ô và phục hồi phiên</a> bên dưới để xử lý lượt này.</p>}
+  {!heldRecovery&&<ANPRPanel api={api} gate={gate} arrival={a?.state==='BOUND_TO_SESSION'?null:a} online={synchronized} comparisonPlate={!isEntry?session?.plate:null}
+   onStart={()=>{if(a){manualANPR.current.delete(a.arrival_id);setRecognitions(p=>({...p,[a.arrival_id]:{usable:false,recognition_status:'PROCESSING'}}))}}}
+   onResult={value=>{
+    if(!a||value.arrival_id!==a.arrival_id||manualANPR.current.has(a.arrival_id))return;
+    setRecognitions(p=>({...p,[a.arrival_id]:value}));
+    if(value.usable&&!anprApplied.current.has(value.recognition_id)){
+     anprApplied.current.add(value.recognition_id);
+     setPlates(p=>{
+      if(p[a.arrival_id]?.trim()&&p[a.arrival_id]!==anprFilled.current.get(a.arrival_id))return p;
+      anprFilled.current.set(a.arrival_id,value.plate_normalized);return {...p,[a.arrival_id]:value.plate_normalized};
+     });
+    }
+   }}
+   onManual={()=>{if(a){manualANPR.current.add(a.arrival_id);setRecognitions(p=>({...p,[a.arrival_id]:null}));setPlates(p=>({...p,[a.arrival_id]:''}))}}}
+  />}
   {a&&a.state!=='BOUND_TO_SESSION'&&!heldRecovery&&<form onSubmit={event=>{
    event.preventDefault();
    action(async()=>{
     const payload={expected_revision:a.revision,selected_read_event_id:a.selected_read_event_id,confirmed_plate:confirmedPlate.trim()};
-    const result=await post('/arrivals/'+a.arrival_id+'/authorize',{...payload,request_id:requestId([a.arrival_id,payload])});
+    const confirmation={...payload,...(recognition?{recognition_id:recognition.recognition_id,correction_reason:corrections[a.arrival_id]||''}:{})};
+    const body={...confirmation,request_id:requestId([a.arrival_id,confirmation])};
+    const result=recognition?await apiRef.current('/anpr/arrivals/'+a.arrival_id+'/authorize',{method:'POST',body:JSON.stringify(body)}):await post('/arrivals/'+a.arrival_id+'/authorize',body);
     setGateIntents(current=>({...current,[gate]:{command_id:result.command_id,session_id:result.session_id}}));
     onGateIntent?.(gate,{command_id:result.command_id,session_id:result.session_id});
     setNotice(isEntry?`Đã giữ ô ${result.assigned_slot}. Chờ cổng vào mở rồi cho xe đi qua.`:'Đã xác nhận xe ra. Chờ cổng ra mở rồi cho xe đi qua.');
@@ -94,7 +118,9 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
   }}>
    <p><small>Còn {left}s để xác nhận</small></p>
    <label>{isEntry?'Biển số xe':'Biển số đã đối chiếu'}<input value={confirmedPlate} required minLength={5} maxLength={20} onChange={e=>setPlates(p=>({...p,[a.arrival_id]:e.target.value}))}/></label>
-   <button className="primary" disabled={busy||!synchronized||!left||a.state!=='READY_FOR_REVIEW'||!cardReady||workflow.blocked||confirmedPlate.trim().length<5}>
+   {recognition&&!recognitionValid&&<p role="status">Kết quả OCR chưa dùng được. Chờ kết quả, nhận diện lại hoặc chọn Nhập biển số thủ công.</p>}
+   {correctionRequired&&<label>Lý do sửa biển số OCR<input value={corrections[a.arrival_id]||''} required minLength={3} maxLength={300} onChange={e=>setCorrections(p=>({...p,[a.arrival_id]:e.target.value}))}/></label>}
+   <button className="primary" disabled={busy||!synchronized||!left||a.state!=='READY_FOR_REVIEW'||!cardReady||workflow.blocked||confirmedPlate.trim().length<5||!!recognition&&!recognitionValid||correctionRequired&&(corrections[a.arrival_id]||'').trim().length<3}>
     {busy?'Đang xử lý…':isEntry&&card?'Cấp thẻ & cho vào':isEntry?'Xác nhận xe vào':'Xác nhận xe ra'}
    </button>
   </form>}

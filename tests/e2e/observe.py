@@ -73,7 +73,7 @@ def main():
         'sp_v3_ext': ['arrivals', 'reader_events', 'reader_bindings', 'rfid_bindings',
                       'pool_cards', 'pool_assignments', 'card_assignments', 'card_actions', 'slot_departures',
                       'enrollments', 'session_reviews', 'exit_verifications', 'slot_moves', 'recovery_reviews', 'pool_intakes',
-                      'gate_recoveries','gate_recovery_events'],
+                      'gate_recoveries','gate_recovery_events','anpr_recognitions'],
     }
     try:
         owner = json.loads(args.owner_file.read_text(encoding='utf-8-sig'))

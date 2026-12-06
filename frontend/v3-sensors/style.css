@@ -103,3 +103,19 @@ button:focus-visible,a:focus-visible{outline:3px solid #85b5ff;outline-offset:3p
   .rfid-card-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   .rfid-card-list .rfid-actions { grid-column: 1 / -1; }
 }
+.anpr-panel{margin:1rem 0;padding:.85rem;border:1px solid var(--line,#dce5f5);border-radius:10px;background:var(--surface,#fff);min-width:0}
+.anpr-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;cursor:pointer;font-weight:600;color:var(--primary,#1558e8)}
+.anpr-panel .anpr-note{font-size:.8rem;line-height:1.5;margin:.8rem 0;color:var(--muted,#61738c)}
+.anpr-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.anpr-tools label,.anpr-upload{display:flex;flex-direction:column;gap:.4rem;font-size:.8rem;min-width:0}
+.anpr-tools input,.anpr-tools select{width:100%;min-width:0}
+.anpr-check{display:flex!important;flex-direction:row!important;align-items:center;gap:.5rem;margin:.65rem 0;font-size:.8rem}
+.anpr-check input{width:auto!important;min-height:0}
+.anpr-upload input{max-width:100%;font-size:.8rem}
+.anpr-preview{display:flex;flex-direction:column;gap:.4rem;margin:.75rem 0}
+.anpr-preview img{display:block;width:100%;max-height:230px;object-fit:contain;background:#edf2f8;border:1px solid #dce5f5;border-radius:6px}
+.anpr-preview a{font-size:.8rem;align-self:flex-end}
+.anpr-result{display:grid;gap:.35rem;margin-top:.75rem;padding:.75rem;background:#f3f7ff;border-radius:6px;font-size:.8rem;overflow-wrap:anywhere}
+.anpr-result strong{font-size:1.2rem;letter-spacing:.06em;color:#152c50}
+.anpr-mismatch{color:#ad2828;font-weight:600}
+@media(max-width:600px){.anpr-tools{grid-template-columns:1fr}.anpr-panel>summary{flex-wrap:wrap}.anpr-panel .rfid-actions{flex-wrap:wrap}}
