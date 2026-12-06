@@ -50,12 +50,14 @@ def create_app(settings):
  @app.middleware('http')
  async def no_store(request,call_next):
   if request.headers.get('origin') and request.headers['origin'] not in origins:return JSONResponse({'schema_version':'3.0','error':{'code':'FORBIDDEN','message':'Request denied','correlation_id':str(uuid4()),'request_id':None,'retryable':False}},status_code=403)
-  response=await call_next(request);response.headers['Cache-Control']='no-store';return response
+  try:response=await call_next(request)
+  except Exception as error:
+   transport._report_failure('http_request',error)
+   response=await errors(request,ApiError(503,'DATABASE_UNAVAILABLE'))
+  response.headers['Cache-Control']='no-store';return response
  @app.exception_handler(ApiError)
  async def errors(request,exc):
   return JSONResponse(dict(schema_version='3.0',error=dict(code=exc.code,message='Request denied',correlation_id=str(uuid4()),request_id=None,retryable=exc.status==503)),status_code=exc.status,headers={'Retry-After':str(exc.retry_after)} if exc.retry_after else None)
- @app.exception_handler(Exception)
- async def unavailable(request,exc):return await errors(request,ApiError(503,'DATABASE_UNAVAILABLE'))
  async def body(request,model):
   try:return model.model_validate(strict_json(await request.body()))
   except ApiError:raise
@@ -86,7 +88,11 @@ def create_app(settings):
   s.add(AuditLog(actor_id=user['id'] if user else None,action=action,resource=str(resource),outcome=str(outcome),correlation_id=correlation or uuid4(),received_at=s.scalar(text('select clock_timestamp()')),details=details or {}))
 
  @app.get('/health')
- def health():return {'status':'ok'}
+ def health():
+  healthy=db.ownership_state=='ACTIVE' and transport.connected.is_set()
+  return JSONResponse({'status':'ok' if healthy else 'unavailable',
+                       'writer':db.ownership_state,'mqtt':'CONNECTED' if transport.connected.is_set() else 'DISCONNECTED'},
+                      status_code=200 if healthy else 503)
  @app.post('/api/v3/auth/login')
  async def login(request:Request):
   data=await body(request,wire.LoginRequest);token=None;error=None
@@ -252,10 +258,22 @@ def create_app(settings):
    rows=list(s.scalars(query.limit(limit+1)));more=len(rows)>limit;rows=rows[:limit]
    next_cursor=base64.urlsafe_b64encode((z(rows[-1].received_at)+'|'+str(rows[-1].id)).encode()).decode().rstrip('=') if more else None
    return dict(items=[dict(id=x.id,actor_id=str(x.actor_id) if x.actor_id else None,action=x.action,resource=x.resource,outcome=x.outcome,correlation_id=str(x.correlation_id),received_at=z(x.received_at),details=x.details) for x in rows],next_cursor=next_cursor)
+ @app.get('/api/v3/admin/overview')
+ def admin_overview(request:Request):
+  auth(request,('ADMIN',))
+  with db.transaction() as s:
+   users=list(s.scalars(select(OperatorUser).order_by(OperatorUser.username)))
+   devices=list(s.scalars(select(Device).order_by(Device.device_id)))
+   logs=list(s.scalars(select(AuditLog).order_by(AuditLog.received_at.desc(),AuditLog.id.desc()).limit(30)))
+   return dict(
+    users=[dict(user_id=str(u.user_id),username=u.username,role=u.role,active=u.active) for u in users],
+    devices=[dict(device_id=d.device_id,state=d.state,last_seen=z(d.last_seen)) for d in devices],
+    audit=[dict(id=a.id,action=a.action,outcome=a.outcome,resource=a.resource,received_at=z(a.received_at)) for a in logs],
+   )
  @app.post('/api/v3/simulator/events',status_code=202)
  async def inject(request:Request):
   u=auth(request,('SIMULATION',))
-  if mode!='SIMULATION' or settings.get('environment')!='test':raise ApiError(403,'FORBIDDEN')
+  if mode!='SIMULATION' or settings.get('environment')!='test' or settings.get('device_source')=='WOKWI':raise ApiError(403,'FORBIDDEN')
   data=await body(request,wire.SimulatorRequest)
   payload=canonical(data.payload).encode()
   try:decode(data.topic,payload)

@@ -174,6 +174,63 @@ def test_pending_command_timeout_does_not_release_session(ready):
  assert count(app,ParkingSession)==1
  with app.transaction() as s:assert s.scalar(select(ParkingSession.state))=='ENTRY_PENDING'
 
+@pytest.mark.parametrize('attempted', [False, True])
+def test_watchdog_timeout_is_one_terminal_command_update(ready, attempted):
+ import time
+ from app.v3.ingestion import Ingestion
+ owner,app,repo,actor=ready
+ token,_=card(repo,actor)
+ result=repo.reserve_entry(actor,uuid4(),'51A12345',token)
+ cid=UUID(result.body['command_id'])
+ if attempted:assert repo.claim_outbox(cid)
+ with app.transaction() as s:
+  deadline=s.get(GateCommand,cid).deadline_at
+ time.sleep(max(0,(deadline-datetime.now(timezone.utc)).total_seconds())+.05)
+ assert Ingestion(app).watchdog()
+ with app.transaction() as s:
+  cmd=s.get(GateCommand,cid)
+  session=s.get(ParkingSession,cmd.session_id)
+  gate=s.get(GateDevice,'ENTRY')
+  outbox=s.scalar(select(Outbox).where(Outbox.command_id==cid))
+  expected='AMBIGUOUS' if attempted else 'SUPPRESSED'
+  assert (cmd.state,cmd.dispatch_state,outbox.state)==('TIMEOUT',expected,expected)
+  assert (session.state,session.recovery_reason)==('RECOVERY','ACK_TIMEOUT')
+  assert gate.owner_session_id==session.session_id
+ assert app.ownership_state=='ACTIVE'
+ assert not Ingestion(app).watchdog()
+ assert repo.claim_outbox(cid) is None
+
+def test_full_parking_does_not_allocate_card_slot_or_command(ready):
+ owner,app,repo,actor=ready
+ token,_=card(repo,actor)
+ with owner.transaction() as s:
+  for slot in s.scalars(select(ParkingSlot)):
+   slot.occupancy='OCCUPIED'
+ result=repo.reserve_entry(actor,uuid4(),'51A12345',token)
+ assert result.status==409
+ assert result.body['error']['code']=='PARKING_CAPACITY_EXHAUSTED'
+ assert count(app,ParkingSession)==count(app,GateCommand)==count(app,Outbox)==0
+
+def test_pool_migrations_preserve_existing_reserved_session(ready):
+ owner,app,repo,actor=ready
+ owner.migrate('0007_qr_rfid',downgrade=True)
+ token,cid=card(repo,actor)
+ result=repo.reserve_entry(actor,uuid4(),'51A12345',token)
+ assert result.status==202
+ sid=UUID(result.body['session_id'])
+ command=UUID(result.body['command_id'])
+ with app.transaction() as s:
+  before=s.execute(text('select row_to_json(s) from sp_v3.parking_sessions s where session_id=:id'),{'id':sid}).scalar_one()
+  outbox=s.execute(text('select row_to_json(o) from sp_v3.outbox o where command_id=:id'),{'id':command}).scalar_one()
+ owner.migrate('head')
+ with app.transaction() as s:
+  after=s.execute(text('select row_to_json(s) from sp_v3.parking_sessions s where session_id=:id'),{'id':sid}).scalar_one()
+  assert before==after
+  assert outbox==s.execute(text('select row_to_json(o) from sp_v3.outbox o where command_id=:id'),{'id':command}).scalar_one()
+  assert s.get(Card,cid).status=='ACTIVE'
+  assert s.get(GateDevice,'ENTRY').owner_session_id==sid
+  assert s.scalar(text('select count(*) from sp_v3_ext.pool_cards'))==0
+
 def test_late_ack_rejected_after_restart(ready):
  owner,app,repo,actor=ready;token,_=card(repo,actor);r=repo.reserve_entry(actor,uuid4(),'51A12345',token)
  repo.restart_recover()

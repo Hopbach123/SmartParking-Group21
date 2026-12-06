@@ -15,7 +15,7 @@ class ExtEvent(Strict):
  run_id:Id
  mode_epoch:int=Field(ge=1)
  seq:int=Field(ge=1,le=9007199254740991)
- kind:Literal['ARRIVAL_ON','ARRIVAL_REFRESH','ARRIVAL_OFF','RFID_READ']
+ kind:Literal['ARRIVAL_ON','ARRIVAL_REFRESH','ARRIVAL_OFF','RFID_READ','ENROLLMENT_ARMED']
  reader_id:Literal['rfid-entry','rfid-exit']
  arrival_id:Id|None
  generation:int=Field(ge=0)
@@ -25,6 +25,8 @@ class ExtEvent(Strict):
  def shape(self):
   if self.kind=='RFID_READ':
    if self.uid_digest is None or ((self.arrival_id is None)==(self.challenge_id is None)):raise ValueError('read requires exactly one arrival or enrollment challenge')
+  elif self.kind=='ENROLLMENT_ARMED':
+   if self.challenge_id is None or self.arrival_id is not None or self.uid_digest is not None:raise ValueError('invalid enrollment acknowledgement')
   elif self.arrival_id is None or self.challenge_id or self.uid_digest:raise ValueError('invalid arrival shape')
   return self
 

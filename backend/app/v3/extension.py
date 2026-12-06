@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import text,select
 from .models import RuntimeState,Device,Card,ParkingSession,ParkingSlot,GateDevice,NON_TERMINAL,IdempotencyRecord,AuditLog
 from .repository import Repository,canonical_plate,fingerprint
-from .parking import ParkingRepository,recover,alert
+from .parking import ParkingRepository,recover,alert,session_view
 from .extension_wire import decode_event,PREFIX
 
 DEFAULT_POLICY=json.loads(Path(__file__).with_name('extension-policy.json').read_text(encoding='utf-8'))
@@ -31,6 +31,7 @@ def encoded(value):return json.dumps(value,sort_keys=True)
 def one(s,sql,**params):return s.execute(text(sql),params).mappings().first()
 def execute(s,sql,**params):return s.execute(text(sql),params)
 def available(s):return bool(s.scalar(text("select to_regclass('sp_v3_ext.arrivals')")))
+def pool_available(s):return bool(s.scalar(text("select to_regclass('sp_v3_ext.pool_cards')")))
 
 class ExtensionError(ValueError):pass
 class Extension:
@@ -59,14 +60,25 @@ class Extension:
    row=one(s,"update sp_v3_ext.enrollments set claimed_at=clock_timestamp(),state='CLAIMED',revision=revision+1 where enrollment_id=:id and claim_hash=:hash and state='PENDING' and expires_at>clock_timestamp() returning enrollment_id",id=eid,hash=digest(token))
    if not row:raise ExtensionError('CLAIM_USED_EXPIRED_OR_INVALID')
    return {'state':'CLAIMED','enrollment_id':str(eid)}
+ def ready_reader(self,s,reader):
+  d=s.get(Device,'esp32-01');now=s.scalar(text('select clock_timestamp()'))
+  if d.state!='ONLINE' or d.last_seen is None or now-d.last_seen>timedelta(seconds=self.policy.freshness):raise ExtensionError('DEVICE_UNTRUSTED')
+  if not one(s,'select 1 from sp_v3_ext.reader_bindings where reader_id=:reader and enabled',reader=reader):raise ExtensionError('INVALID_READER')
+  if one(s,"select 1 from sp_v3_ext.arrivals a join sp_v3_ext.reader_bindings b using(gate_id) where b.reader_id=:reader and a.present and a.state in('WAITING_CREDENTIAL','READY_FOR_REVIEW','BOUND_TO_SESSION') and a.last_seen_at>:now-:fresh*interval '1 second'",reader=reader,now=now,fresh=self.policy.freshness):raise ExtensionError('READER_BUSY')
+  return d,now
+ def supersede_challenges(self,s,reader,now):
+  execute(s,"update sp_v3_ext.enrollments set challenge_id=null,challenge_expires_at=null,revision=revision+1 where reader_id=:reader and state='CLAIMED' and challenge_id is not null",reader=reader)
+  if pool_available(s):
+   execute(s,'update sp_v3_ext.pool_intakes set superseded_at=:now where reader_id=:reader and superseded_at is null and expires_at>:now',reader=reader,now=now)
+ def uid_registered(self,s,uid):
+  return bool(one(s,'select 1 from sp_v3_ext.rfid_bindings where uid_digest=:uid',uid=uid)
+     or pool_available(s) and one(s,'select 1 from sp_v3_ext.pool_cards where uid_digest=:uid',uid=uid))
  def challenge(self,actor,eid,reader):
   with self.db.transaction() as s:
-   r=self.control(s);Repository(self.db)._actor(s,actor,admin=True);d=s.get(Device,'esp32-01')
-   if d.state!='ONLINE':raise ExtensionError('DEVICE_UNTRUSTED')
-   if not one(s,'select 1 from sp_v3_ext.reader_bindings where reader_id=:reader and enabled',reader=reader):raise ExtensionError('INVALID_READER')
-   if one(s,"select 1 from sp_v3_ext.arrivals a join sp_v3_ext.reader_bindings b using(gate_id) where b.reader_id=:reader and a.present and a.state in('WAITING_CREDENTIAL','READY_FOR_REVIEW','BOUND_TO_SESSION') and a.last_seen_at>clock_timestamp()-interval '30 seconds'",reader=reader):raise ExtensionError('READER_BUSY')
+   r=self.control(s);Repository(self.db)._actor(s,actor,admin=True);d,now=self.ready_reader(s,reader)
+   self.supersede_challenges(s,reader,now)
    challenge=uuid4();ctx=context(r,d)
-   row=one(s,"update sp_v3_ext.enrollments set reader_id=:reader,challenge_id=:challenge,challenge_expires_at=clock_timestamp()+:ttl*interval '1 second',context=cast(:ctx as jsonb),revision=revision+1 where enrollment_id=:id and state='CLAIMED' returning revision",id=eid,reader=reader,challenge=challenge,ttl=self.policy.challenge_ttl,ctx=encoded(ctx))
+   row=one(s,"update sp_v3_ext.enrollments set reader_id=:reader,challenge_id=:challenge,challenge_expires_at=least(expires_at,:now+:ttl*interval '1 second'),context=cast(:ctx as jsonb),revision=revision+1 where enrollment_id=:id and state='CLAIMED' and expires_at>:now returning revision",id=eid,reader=reader,challenge=challenge,ttl=self.policy.challenge_ttl,ctx=encoded(ctx),now=now)
    if not row:raise ExtensionError('ENROLLMENT_NOT_CLAIMED')
    return dict(schema_version='qr-rfid-arrival/1',challenge_id=str(challenge),reader_id=reader,**ctx,ttl_seconds=self.policy.challenge_ttl)
  def bind(self,actor,eid,event_id,revision,request_id=None):
@@ -80,8 +92,12 @@ class Extension:
    if not e or e['state']!='CLAIMED' or e['revision']!=revision:raise ExtensionError('REVISION_CONFLICT')
    ev=one(s,"select * from sp_v3_ext.reader_events where event_id=:event and outcome='ENROLLMENT_READ' and reader_id=:reader and challenge_id=:challenge and context=cast(:ctx as jsonb) and received_at<=:expires and received_at>clock_timestamp()-:ttl*interval '1 second'",event=event_id,reader=e['reader_id'],challenge=e['challenge_id'],ctx=encoded(e['context']),expires=e['challenge_expires_at'],ttl=self.policy.challenge_ttl)
    d=s.get(Device,'esp32-01');r=s.get(RuntimeState,1)
-   if not ev or d.state!='ONLINE' or ev['context']!=context(r,d):raise ExtensionError('READER_EVIDENCE_REQUIRED')
-   if one(s,'select 1 from sp_v3_ext.rfid_bindings where uid_digest=:uid',uid=ev['uid_digest']):raise ExtensionError('RFID_ALREADY_BOUND')
+   now=s.scalar(text('select clock_timestamp()'))
+   if not ev or d.state!='ONLINE' or d.last_seen is None or now-d.last_seen>timedelta(seconds=self.policy.freshness) or ev['context']!=context(r,d) or min(e['challenge_expires_at'],e['expires_at'])<=now:
+    raise ExtensionError('READER_EVIDENCE_REQUIRED')
+   if one(s,"select 1 from sp_v3_ext.reader_events where reader_id=:reader and context=cast(:ctx as jsonb) and seq>:seq and outcome in ('ARRIVAL_ACCEPTED','ENROLLMENT_ARMED') and (challenge_id is null or challenge_id<>:challenge)",reader=e['reader_id'],ctx=encoded(ev['context']),seq=ev['seq'],challenge=e['challenge_id']):
+    raise ExtensionError('READER_EVIDENCE_REQUIRED')
+   if self.uid_registered(s,ev['uid_digest']):raise ExtensionError('RFID_ALREADY_BOUND')
    cid=uuid4();now=s.scalar(text('select clock_timestamp()'))
    s.add(Card(card_id=cid,token_hash=digest(secrets.token_urlsafe(32)),registration_actor_id=actor,registration_request_id=e['request_id'],label=e['label'],status='ACTIVE',created_at=now,revision=0));s.flush()
    execute(s,'insert into sp_v3_ext.rfid_bindings values(:id,:card,:uid,:plate,:enrollment,:now)',id=uuid4(),card=cid,uid=ev['uid_digest'],plate=e['normalized_plate'],enrollment=eid,now=now)
@@ -99,7 +115,7 @@ class Extension:
    reader=one(s,'select * from sp_v3_ext.reader_bindings where reader_id=:reader and enabled',reader=v['reader_id'])
    if not reader:return 'INVALID_READER'
    state=one(s,'select * from sp_v3_ext.source_state where singleton=1')
-   if state and state['context']!=ctx:self.invalidate(s,now,'SOURCE_CONTEXT_CHANGED')
+   if state and state['context']!=ctx:self.invalidate(s,now,'SOURCE_CONTEXT_CHANGED',keep_context=ctx)
    if state and state['context']==ctx and v['seq']<=state['last_seq']:
     self.invalidate(s,now,'EXT_SEQUENCE_CONFLICT');return 'STALE'
    if state and state['context']==ctx and v['seq']!=state['last_seq']+1:
@@ -118,18 +134,27 @@ class Extension:
     elif arrival['state'] in ('WAITING_CREDENTIAL','READY_FOR_REVIEW') and now<arrival['expires_at']:
      if v['kind']=='ARRIVAL_REFRESH':execute(s,'update sp_v3_ext.arrivals set last_seen_at=:now where arrival_id=:id',now=now,id=v['arrival_id']);outcome='REFRESH'
      elif v['kind']=='RFID_READ':outcome='ARRIVAL_READ'
-   elif v['kind']=='RFID_READ' and v['challenge_id']:
-    if one(s,"select 1 from sp_v3_ext.enrollments where reader_id=:reader and challenge_id=:challenge and state='CLAIMED' and challenge_expires_at>:now and context=cast(:ctx as jsonb)",reader=v['reader_id'],challenge=v['challenge_id'],now=now,ctx=encoded(ctx)):outcome='ENROLLMENT_READ'
+   elif v['kind'] in ('RFID_READ','ENROLLMENT_ARMED') and v['challenge_id']:
+    params={'reader':v['reader_id'],'challenge':v['challenge_id'],'now':now,'ctx':encoded(ctx)}
+    personal=one(s,"select 1 from sp_v3_ext.enrollments where reader_id=:reader and challenge_id=:challenge and state='CLAIMED' and least(challenge_expires_at,expires_at)>:now and context=cast(:ctx as jsonb)",**params)
+    inventory=not personal and pool_available(s) and one(s,"select 1 from sp_v3_ext.pool_intakes where reader_id=:reader and challenge_id=:challenge and expires_at>:now and superseded_at is null and context=cast(:ctx as jsonb)",**params)
+    if personal or inventory:
+     outcome='ENROLLMENT_ARMED' if v['kind']=='ENROLLMENT_ARMED' else 'ENROLLMENT_READ'
    execute(s,'insert into sp_v3_ext.reader_events values(:id,:hash,:reader,:arrival,:uid,:challenge,cast(:ctx as jsonb),:seq,:now,:outcome)',id=v['event_id'],hash=h,reader=v['reader_id'],arrival=v['arrival_id'],uid=v['uid_digest'],challenge=v['challenge_id'],ctx=encoded(ctx),seq=v['seq'],now=now,outcome=outcome)
    if outcome=='ARRIVAL_READ':execute(s,"update sp_v3_ext.arrivals set state='READY_FOR_REVIEW',selected_read_event_id=:event,last_seen_at=:now,revision=revision+1 where arrival_id=:id",event=v['event_id'],now=now,id=v['arrival_id'])
    return outcome
- def invalidate(self,s,now,reason):
-  execute(s,"update sp_v3_ext.arrivals set state='CANCELLED',selected_read_event_id=null,revision=revision+1 where state in('WAITING_CREDENTIAL','READY_FOR_REVIEW')")
-  execute(s,'update sp_v3_ext.slot_departures set invalidated_at=:now,reason=:reason where invalidated_at is null',now=now,reason=reason)
+ def invalidate(self,s,now,reason,*,keep_context=None):
+  # Slot observations can arrive before the first reader event after resync.
+  # Retire old reader context without invalidating a fresh departure recorded
+  # under the already-current device context. Gaps/offline still revoke all.
+  scope=' and context<>cast(:keep as jsonb)' if keep_context else ''
+  params={'keep':encoded(keep_context)} if keep_context else {}
+  execute(s,"update sp_v3_ext.arrivals set state='CANCELLED',selected_read_event_id=null,revision=revision+1 where state in('WAITING_CREDENTIAL','READY_FOR_REVIEW')"+scope,**params)
+  execute(s,'update sp_v3_ext.slot_departures set invalidated_at=:now,reason=:reason where invalidated_at is null'+scope,now=now,reason=reason,**params)
  def watchdog(self):
   with self.db.transaction() as s:
    self.control(s);now=s.scalar(text('select clock_timestamp()'));r=s.get(RuntimeState,1);d=s.get(Device,'esp32-01')
-   execute(s,"update sp_v3_ext.enrollments set state='EXPIRED',revision=revision+1 where state='PENDING' and expires_at<=:now",now=now)
+   execute(s,"update sp_v3_ext.enrollments set state='EXPIRED',revision=revision+1 where state in('PENDING','CLAIMED') and expires_at<=:now",now=now)
    execute(s,"update sp_v3_ext.arrivals set state='EXPIRED',selected_read_event_id=null,revision=revision+1 where state in('WAITING_CREDENTIAL','READY_FOR_REVIEW') and (expires_at<=:now or last_seen_at<:now-:fresh*interval '1 second' or context<>cast(:ctx as jsonb))",now=now,fresh=self.policy.freshness,ctx=encoded(context(r,d)))
    if d.state!='ONLINE':self.invalidate(s,now,'DEVICE_UNTRUSTED')
    execute(s,"update sp_v3_ext.slot_departures p set invalidated_at=:now,reason='SLOT_UNTRUSTED' from sp_v3.parking_slots slot where p.slot_id=slot.slot_id and not slot.trusted and p.invalidated_at is null",now=now)
@@ -143,32 +168,98 @@ class Extension:
    cached=repo._cached(s,actor,op,rid,fp)
    if cached:return cached
    a=one(s,'select * from sp_v3_ext.arrivals where arrival_id=:id for update',id=aid);d=s.get(Device,'esp32-01');now=s.scalar(text('select clock_timestamp()'))
-   if not a or not a['present'] or a['state']!='READY_FOR_REVIEW' or a['revision']!=revision or str(a['selected_read_event_id'])!=str(event) or a['expires_at']<=now or a['last_seen_at']<now-timedelta(seconds=self.policy.freshness) or d.state!='ONLINE' or a['context']!=context(r,d):raise ExtensionError('ARRIVAL_NOT_CURRENT')
-   binding=one(s,'select b.* from sp_v3_ext.rfid_bindings b join sp_v3_ext.reader_events e on e.uid_digest=b.uid_digest where e.event_id=:event',event=event)
-   if not binding or binding['normalized_plate']!=normalized:raise ExtensionError('CARD_OR_PLATE_MISMATCH')
+   fresh=now-timedelta(seconds=self.policy.freshness)
+   if not a or not a['present'] or a['state']!='READY_FOR_REVIEW' or a['revision']!=revision or str(a['selected_read_event_id'])!=str(event) or a['expires_at']<=now or a['last_seen_at']<=fresh or d.state!='ONLINE' or not d.last_seen or d.last_seen<=fresh or a['context']!=context(r,d):raise ExtensionError('ARRIVAL_NOT_CURRENT')
+   reading=one(s,"select e.uid_digest from sp_v3_ext.reader_events e join sp_v3_ext.reader_bindings b on b.reader_id=e.reader_id and b.enabled where e.event_id=:event and e.arrival_id=:id and e.outcome='ARRIVAL_READ' and e.context=cast(:ctx as jsonb) and b.gate_id=:gate and e.received_at>:fresh",event=event,id=aid,ctx=encoded(a['context']),gate=a['gate_id'],fresh=fresh)
+   if not reading:raise ExtensionError('READER_EVIDENCE_REQUIRED')
+   binding=one(s,'select * from sp_v3_ext.rfid_bindings where uid_digest=:uid',uid=reading['uid_digest'])
+   inventory=pool_available(s) and one(s,'select * from sp_v3_ext.pool_cards where uid_digest=:uid for update',uid=reading['uid_digest'])
+   if inventory:
+    if inventory['state']!='READY':raise ExtensionError('CARD_'+inventory['state'])
+    card_id=inventory['card_id']
+    assigned=one(s,"select s.state,s.plate_normalized from sp_v3_ext.pool_assignments p join sp_v3.parking_sessions s using(session_id) where p.card_id=:card and p.returned_at is null",card=card_id)
+    if a['gate_id']=='ENTRY' and assigned:raise ExtensionError('CARD_RETURN_PENDING' if assigned['state']=='COMPLETED' else 'CARD_IN_USE')
+    if a['gate_id']=='EXIT' and (not assigned or assigned['plate_normalized']!=normalized):raise ExtensionError('CARD_OR_PLATE_MISMATCH')
+   else:
+    if not binding or binding['normalized_plate']!=normalized:raise ExtensionError('CARD_OR_PLATE_MISMATCH')
+    card_id=binding['card_id']
    class Borrowed:
     @contextmanager
     def transaction(self):yield s
    parking=ParkingRepository(Borrowed())
-   result=(parking.reserve_exit if a['gate_id']=='EXIT' else parking.reserve_entry)(actor,rid,plate,None,_verified_card_id=binding['card_id'])
+   if a['gate_id']=='EXIT':
+    result=parking.reserve_exit(actor,rid,plate,None,_verified_card_id=card_id,_verified_arrival_id=aid)
+   else:
+    result=parking.reserve_entry(actor,rid,plate,None,_verified_card_id=card_id)
    if result.status==202:execute(s,"update sp_v3_ext.arrivals set state='BOUND_TO_SESSION',session_id=:sid,revision=revision+1 where arrival_id=:id",sid=result.body['session_id'],id=aid)
    s.add(IdempotencyRecord(actor_id=actor,operation=op,request_id=rid,request_hash=fp,http_status=result.status,response_json=result.body,created_at=now))
    s.add(AuditLog(actor_id=actor,action=op,resource=str(aid),outcome=str(result.status),correlation_id=rid,received_at=now,details={'code':'ACCEPTED' if result.status==202 else 'DENIED'}))
    s.flush();return result
  def view(self):
   with self.db.transaction() as s:
-   self.control(s)
+   r=self.control(s);d=s.get(Device,'esp32-01');now=s.scalar(text('select clock_timestamp()'))
    def rows(table):
     orders={'enrollments':'created_at desc','arrivals':'created_at desc','reader_events':'received_at desc','slot_departures':'received_at desc','reader_bindings':'reader_id','rfid_bindings':'created_at desc'}
     if table=='slot_departures':return [dict(x) for x in s.execute(text("select p.* from sp_v3_ext.slot_departures p join sp_v3.parking_sessions s on s.session_id=p.session_id where s.state in('ACTIVE','EXIT_PENDING') order by p.received_at desc limit 100")).mappings()]
     return [dict(x) for x in s.execute(text('select * from sp_v3_ext.'+table+' order by '+orders[table]+' limit 100')).mappings()]
    enrollments=rows('enrollments')
-   for e in enrollments:e.pop('claim_hash',None)
+   ready=set()
+   if d.state=='ONLINE' and d.last_seen and now-d.last_seen<=timedelta(seconds=self.policy.freshness):
+    ready=set(s.execute(text("""
+     select distinct e.challenge_id
+     from sp_v3_ext.enrollments e
+     join sp_v3_ext.reader_events ack using (reader_id,challenge_id,context)
+     where e.state='CLAIMED' and e.challenge_expires_at>:now
+       and e.context=cast(:ctx as jsonb) and ack.outcome='ENROLLMENT_ARMED'
+       and not exists (
+        select 1 from sp_v3_ext.reader_events later
+        where later.reader_id=ack.reader_id and later.context=ack.context
+          and later.seq>ack.seq and (
+           later.outcome='ARRIVAL_ACCEPTED'
+           or (later.outcome='ENROLLMENT_ARMED' and later.challenge_id<>ack.challenge_id)
+          )
+       )
+    """),{'now':now,'ctx':encoded(context(r,d))}).scalars())
+   for e in enrollments:
+    e.pop('claim_hash',None)
+    e['reader_ready']=e['challenge_id'] in ready
    events=rows('reader_events')[:30]
+   bindings=rows('rfid_bindings')
+   personal={b.pop('uid_digest'):b for b in bindings}
+   pool=pool_available(s)
+   inventory={i.uid_digest:i for i in execute(s,'select card_id,uid_digest from sp_v3_ext.pool_cards').all()} if pool else {}
    for e in events:
-    if e['uid_digest']:e['uid_fingerprint']=e['uid_digest'][:12];e.pop('uid_digest',None)
-   sessions=[dict(session_id=str(x.session_id),card_id=str(x.card_id),plate=x.plate_normalized,slot_id=x.slot_id,state=x.state) for x in s.scalars(select(ParkingSession).where(ParkingSession.state.in_(NON_TERMINAL)))]
-   return dict(schema_version='qr-rfid-arrival/1',enrollments=enrollments,arrivals=rows('arrivals'),readers=rows('reader_bindings'),bindings=rows('rfid_bindings'),events=events,departures=rows('slot_departures'),sessions=sessions,device_state=s.get(Device,'esp32-01').state,evidence_trust='SIMULATED/UNAUTHENTICATED_DEMO')
+    uid=e.pop('uid_digest',None)
+    if uid:
+     e['uid_fingerprint']=uid[:12]
+     i=inventory.get(uid);b=personal.get(uid)
+     if i:e.update(card_id=str(i.card_id),card_type='POOL')
+     elif b:e.update(card_id=str(b['card_id']),card_type='PERSONAL')
+   intakes=[];cards=[]
+   if pool:
+    from .rfid_pool import RFIDPool
+    cards=RFIDPool.inventory_view(s)
+    if d.state=='ONLINE' and d.last_seen and now-d.last_seen<=timedelta(seconds=self.policy.freshness):
+     intakes=[dict(i) for i in execute(s,"select challenge_id,reader_id,label,expires_at from sp_v3_ext.pool_intakes where superseded_at is null and expires_at>:now and context=cast(:ctx as jsonb) order by opened_at desc",now=now,ctx=encoded(context(r,d))).mappings()]
+   departures=rows('slot_departures')
+   sessions=[]
+   crossing=s.scalar(text("select to_regprocedure('sp_v3_ext.current_crossing(uuid,text)')"))
+   expected={str(row['session_id']) for row in departures if row['invalidated_at'] is None}
+   for session in s.scalars(select(ParkingSession).where(ParkingSession.state.in_(NON_TERMINAL))):
+    data=session_view(session)
+    entry_pending=session.state=='ENTRY_PENDING'
+    if entry_pending or session.state=='EXIT_PENDING':
+     gate='ENTRY' if entry_pending else 'EXIT'
+     if entry_pending and crossing and one(s,"select 1 from sp_v3_ext.current_crossing(:sid,'ENTRY')",sid=session.session_id):
+      data['stage']='INSIDE_WAITING_SLOT'
+     elif one(s,"select 1 from sp_v3.session_evidence where session_id=:sid and gate_id=:gate and kind='ENTERED'",sid=session.session_id,gate=gate):
+      data['stage']='PASSING_'+gate
+     else:data['stage']=gate+'_AUTHORIZED'
+    elif session.state=='ACTIVE':
+     data['stage']='WAITING_EXIT' if data['session_id'] in expected else 'PARKED'
+    else:data['stage']=session.state
+    sessions.append(data)
+   return dict(schema_version='qr-rfid-arrival/1',enrollments=enrollments,arrivals=rows('arrivals'),readers=rows('reader_bindings'),bindings=bindings,events=events,pool_intakes=intakes,pool_cards=cards,departures=departures,sessions=sessions,device_state=d.state,evidence_trust='SIMULATED/UNAUTHENTICATED_DEMO')
 
 def observe_slot(s,r,d,event,value,previous,trusted,now):
  if not available(s):return

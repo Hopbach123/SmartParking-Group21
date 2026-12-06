@@ -33,10 +33,13 @@ struct Packet
     char data[16385];
     int size;
 };
-void handle(Packet &packet);
+void handle(Packet &packet, bool clockRetried = false);
 void handleExtension(Packet &packet);
 void extensionTick();
 void resetExtension();
+void handleGateRecovery(Packet &packet, bool clockRetried = false);
+void resetGateRecovery();
+void recoveryAck(int i, const char *status);
 
 static const char *ROOT = "smartparking/group21/v3", *DEVICE = "esp32-01";
 static const char *SLOTS[] = {"P01", "P02", "P03", "P04"}, *GATES[] = {"ENTRY", "EXIT"};
@@ -76,10 +79,20 @@ struct Gate
 {
     String pose = "UNKNOWN", openId, session, slot, clearId, run;
     int epoch = 0, phase = 0;
-    bool moving = false, opening = false, attached = false, held = false, sensorEvidence = false;
+    bool moving = false, opening = false, attached = false, held = false;
     uint32_t due = 0;
     String pendingId, pendingSession;
 } gates[2];
+struct RecoveryGate {
+    String recovery, challenge, command, session, slot;
+    uint32_t checkedAt = 0;
+    bool armed = false, moving = false;
+    int version = 1;
+} recoveryGates[2];
+struct SlotCorrelation
+{
+    String session, command;
+} slotCorrelations[2][4];
 struct Seen
 {
     String id, hash;
@@ -87,9 +100,44 @@ struct Seen
 int seenCount = 0;
 QueueHandle_t incoming;
 esp_mqtt_client_handle_t mqtt = nullptr;
+// Serialize outbound QoS1 traffic instead of bursting different topics at once.
+// PUBACK is transport flow control only; it never confirms gate actuation.
+struct OutgoingPacket { char topic[160], data[1537]; int size; uint32_t queuedAt; };
+OutgoingPacket *outgoing = nullptr;
+int outgoingHead = 0, outgoingCount = 0, publishInFlight = -1;
+uint32_t publishStartedAt = 0, publishNextAt = 0;
+QueueHandle_t published;
 volatile bool mqttUp = false, networkFault = false;
 volatile int subscriptions = 0;
 bool announced = false, synced = false, clockTrusted = false, permanentFault = false;
+volatile uint32_t utcGeneration = 0;
+struct ClockWait
+{
+    char topic[160], data[1537];
+    int size = 0;
+    bool waiting = false;
+    uint32_t generation = 0, started = 0;
+    int64_t issued = 0, expiry = 0, ttlLimit = 5000;
+} clockWait[2];
+
+// Recheck the original packet once already-trusted UTC reaches issued_at.
+// Waiting for another NTP callback can consume the entire 5-second deadline
+// even when the observed skew is only 117 ms. No early execution or TTL reset.
+constexpr bool commandUtcWindow(bool trusted,int64_t now,int64_t issued,int64_t expiry,int64_t ttlLimit=5000) {
+    return trusted && issued >= 0 && expiry > issued && expiry-issued <= ttlLimit && now >= issued && now < expiry;
+}
+static_assert(!commandUtcWindow(true,883,1000,6000),"117 ms early must wait");
+static_assert(commandUtcWindow(true,1000,1000,6000),"original issued_at starts validity");
+static_assert(commandUtcWindow(true,5999,1000,6000),"valid original deadline");
+static_assert(!commandUtcWindow(true,6000,1000,6000),"exact deadline is expired");
+static_assert(!commandUtcWindow(false,1000,1000,6000),"untrusted UTC cannot authorize");
+
+void utcSynchronized(timeval *value)
+{
+    utcGeneration++;
+    Serial.printf("NTP generation=%lu utc_seconds=%lld uptime_ms=%lu\n",
+                  (unsigned long)utcGeneration, (long long)value->tv_sec, (unsigned long)millis());
+}
 String bootId, connectionId, runId, clientId, lwt;
 int modeEpoch = 0;
 String lastResync;
@@ -211,17 +259,59 @@ bool emit(const String &suffix, JsonDocument &d)
         return false;
     String payload;
     serializeJson(d, payload);
-    uint32_t publishStarted = millis();
-    int result = esp_mqtt_client_publish(mqtt, (String(ROOT) + "/" + suffix).c_str(), payload.c_str(), payload.length(), 1, 0);
-    if (millis() - publishStarted >= 1000 || result < 0)
-        Serial.printf("MQTT publish result=%d elapsed_ms=%lu topic=%s seq=%llu\n", result,
-                      (unsigned long)(millis() - publishStarted), suffix.c_str(), (unsigned long long)seq);
-    if (result < 0)
+    String topic = String(ROOT) + "/" + suffix;
+    if (outgoingCount == 12 || payload.length() > 1536 || topic.length() >= 160)
     {
+        Serial.println("MQTT outbound capacity exceeded; revoking trust");
         networkFault = true;
         return false;
     }
+    OutgoingPacket &packet = outgoing[(outgoingHead + outgoingCount) % 12];
+    strcpy(packet.topic, topic.c_str());
+    strcpy(packet.data, payload.c_str());
+    packet.size = payload.length();
+    packet.queuedAt = millis();
+    outgoingCount++;
     return true;
+}
+void serviceOutgoing()
+{
+    int acknowledged;
+    while (xQueueReceive(published, &acknowledged, 0) == pdTRUE)
+        if (acknowledged == publishInFlight)
+        {
+            publishInFlight = -1;
+            publishNextAt = millis() + 100;
+        }
+    // No transport attempt exists while disconnected/backing off. An old
+    // message ID must not keep raising timeout faults and consume retry slots.
+    if (!mqtt || !mqttUp || networkFault || permanentFault)
+        return;
+    if (publishInFlight >= 0)
+    {
+        if (millis() - publishStartedAt >= 5000)
+        {
+            Serial.println("MQTT PUBACK timeout; revoking trust without replay");
+            networkFault = true;
+        }
+        return;
+    }
+    if (!outgoingCount || !mqttUp || networkFault || permanentFault ||
+        (int32_t)(millis() - publishNextAt) < 0)
+        return;
+    OutgoingPacket &packet = outgoing[outgoingHead];
+    if (millis() - packet.queuedAt >= 5000)
+    {
+        Serial.println("MQTT outbound event expired; revoking trust");
+        networkFault = true;
+        return;
+    }
+    publishStartedAt = millis();
+    publishInFlight = esp_mqtt_client_publish(mqtt, packet.topic, packet.data, packet.size, 1, 0);
+    if (publishInFlight < 0)
+        networkFault = true;
+    outgoingHead = (outgoingHead + 1) % 12;
+    outgoingCount--;
 }
 void heartbeat()
 {
@@ -231,7 +321,7 @@ void heartbeat()
     d["uptime_ms"] = millis();
     bool sent = emit(String("devices/") + DEVICE + "/heartbeat", d);
     Serial.printf("HEARTBEAT seq=%llu local_publish=%s uptime_ms=%lu\n", (unsigned long long)seq,
-                  sent ? "ACCEPTED_BY_CLIENT" : "FAILED", (unsigned long)millis());
+                  sent ? "QUEUED" : "FAILED", (unsigned long)millis());
     heartbeatAt = millis();
 }
 void slotEvent(int i, bool correlated)
@@ -247,12 +337,12 @@ void slotEvent(int i, bool correlated)
     if (correlated)
     {
         int g = slots[i].active() ? 0 : 1;
-        Gate &gate = gates[g];
-        if (gate.slot == SLOTS[i] && gate.openId.length() && gate.run == runId && gate.epoch == modeEpoch && gate.phase == 2)
+        SlotCorrelation &proof = slotCorrelations[g][i];
+        if (proof.command.length())
         {
-            d["session_id"] = gate.session;
-            d["command_id"] = gate.openId;
-            gate.sensorEvidence = true;
+            d["session_id"] = proof.session;
+            d["command_id"] = proof.command;
+            proof = {};
         }
     }
     emit(String("devices/") + DEVICE + "/slots/" + SLOTS[i] + "/state", d);
@@ -282,7 +372,12 @@ void passage(int i, bool entered)
     d["status"] = entered ? "ENTERED" : "CLEARED";
     if (!entered)
         g.clearId = d["event_id"].as<String>();
-    emit(String("gates/") + GATES[i] + "/passage", d);
+    if (emit(String("gates/") + GATES[i] + "/passage", d) && !entered)
+    {
+        int slot = slotIndex(g.slot);
+        if (slot >= 0)
+            slotCorrelations[i][slot] = {g.session, g.openId};
+    }
     g.phase = entered ? 1 : 2;
 }
 void servoWrite(int i, bool open)
@@ -315,7 +410,13 @@ void stopServo(int i)
 }
 void loseTrust()
 {
+    // Do not send events queued under an obsolete run/epoch/challenge.
+    outgoingHead = 0;
+    outgoingCount = 0;
+    for (auto &pending : clockWait)
+        pending.waiting = false;
     resetExtension();
+    resetGateRecovery();
     synced = false;
     announced = false;
     runId = "";
@@ -334,6 +435,8 @@ void loseTrust()
         g.openId = "";
         g.clearId = "";
         g.phase = 0;
+        for (auto &proof : slotCorrelations[i])
+            proof = {};
     }
 }
 void snapshot(const String &challenge)
@@ -361,8 +464,9 @@ void snapshot(const String &challenge)
     }
     emit(String("devices/") + DEVICE + "/snapshot", d);
 }
-void handle(Packet &packet)
+void handle(Packet &packet, bool clockRetried)
 {
+    if(String(packet.topic).startsWith("smartparking/group21/v3/ext/gate-recovery/v1/")||String(packet.topic).startsWith("smartparking/group21/v3/ext/gate-recovery/v2/")){handleGateRecovery(packet,clockRetried);return;}
     if(String(packet.topic).startsWith("smartparking/group21/v3/ext/qr-rfid/v1/")){handleExtension(packet);return;}
     if (!mqttUp || networkFault || WiFi.status() != WL_CONNECTED)
         return;
@@ -408,7 +512,26 @@ void handle(Packet &packet)
         return;
     int64_t issued = utcMs(d["issued_at"]), expiry = utcMs(d["expires_at"]), now = nowMs();
     if (issued < 0 || expiry <= issued || expiry - issued > 5000 || now >= expiry || now < issued)
+    {
+        Serial.printf("COMMAND rejected gate=%s reason=UTC_WINDOW age_ms=%lld ttl_ms=%lld\n",
+                      GATES[i], (long long)(now - issued), (long long)(expiry - issued));
+        if (!clockRetried && packet.size <= 1536 && issued >= 0 && expiry > issued && expiry - issued <= 5000 &&
+            !clockWait[i].waiting)
+        {
+            memcpy(clockWait[i].topic, packet.topic, strlen(packet.topic) + 1);
+            memcpy(clockWait[i].data, packet.data, packet.size + 1);
+            clockWait[i].size = packet.size;
+            clockWait[i].generation = utcGeneration;
+            clockWait[i].started = millis();
+            clockWait[i].issued = issued;
+            clockWait[i].expiry = expiry;
+            clockWait[i].ttlLimit = 5000;
+            clockWait[i].waiting = true;
+            esp_sntp_restart();
+            Serial.printf("COMMAND waiting for independent NTP gate=%s\n", GATES[i]);
+        }
         return;
+    }
     if ((open && !d["clear_event_id"].isNull()) || (close && !idValid(d["clear_event_id"])))
         return;
     String cid = d["command_id"].as<String>(), digest = hashOf(packet.data, packet.size);
@@ -433,13 +556,18 @@ void handle(Packet &packet)
         return;
     }
     Gate &g = gates[i];
-    if (open && (g.pose != "CLOSED" || g.moving || g.held || (g.openId.length() && !g.sensorEvidence)))
+    if (open && (g.pose != "CLOSED" || g.moving || g.held))
         return;
     if (close && (g.pose != "OPEN" || g.moving || !safety[i].clear() || !presence[i].clear() || g.phase != 2 || !equal(d["slot_id"], g.slot) || !equal(d["session_id"], g.session) || !equal(d["clear_event_id"], g.clearId)))
         return;
     if (!mqttUp || networkFault || WiFi.status() != WL_CONNECTED)
         return;
     seen[seenCount++] = {cid, digest};
+    if (open && !safety[i].clear())
+    {
+        ack(i, cid, d["session_id"].as<String>(), "ERROR", "SAFETY_NOT_CLEAR");
+        return;
+    }
     g.pendingId = cid;
     g.pendingSession = d["session_id"].as<String>();
     g.opening = open;
@@ -454,7 +582,8 @@ void handle(Packet &packet)
         g.slot = SLOTS[slot];
         g.phase = 0;
         g.clearId = "";
-        g.sensorEvidence = false;
+        if (i == 1 && slotCorrelations[0][slot].session == g.session)
+            slotCorrelations[0][slot] = {};
         g.run = runId;
         g.epoch = modeEpoch;
     }
@@ -476,10 +605,18 @@ static void mqttEvent(void *, esp_event_base_t, int32_t eventId, void *eventData
         for (auto gate : GATES)
             esp_mqtt_client_subscribe(mqtt, (String(ROOT) + "/gates/" + gate + "/command").c_str(), 1);
         for(auto reader:{"rfid-entry","rfid-exit"})esp_mqtt_client_subscribe(mqtt,(String(ROOT)+"/ext/qr-rfid/v1/readers/"+reader+"/enroll").c_str(),1);
+        for(auto gate:GATES)for(auto suffix:{"check","close"})esp_mqtt_client_subscribe(mqtt,(String(ROOT)+"/ext/gate-recovery/v1/gates/"+gate+"/"+suffix).c_str(),1);
+        for(auto suffix:{"check","close"})esp_mqtt_client_subscribe(mqtt,(String(ROOT)+"/ext/gate-recovery/v2/gates/EXIT/"+suffix).c_str(),1);
     }
     else if (eventId == MQTT_EVENT_SUBSCRIBED)
     {
         subscriptions++;
+    }
+    else if (eventId == MQTT_EVENT_PUBLISHED)
+    {
+        int id = e->msg_id;
+        if (xQueueSend(published, &id, 0) != pdTRUE)
+            networkFault = true;
     }
     else if (eventId == MQTT_EVENT_DISCONNECTED || eventId == MQTT_EVENT_ERROR)
     {
@@ -541,6 +678,10 @@ void connectMqtt()
     }
     loseTrust();
     connectionId = uuid();
+    publishInFlight = -1;
+    publishNextAt = 0;
+    int oldAcknowledgement;
+    while (xQueueReceive(published, &oldAcknowledgement, 0) == pdTRUE) {}
     networkFault = false;
     subscriptions = 0;
     static Packet discard;
@@ -622,7 +763,9 @@ void setup()
         gates[i].held = memory.getBool(GATES[i], false);
     }
     incoming = xQueueCreate(3, sizeof(Packet));
-    if (!incoming)
+    published = xQueueCreate(16, sizeof(int));
+    outgoing = static_cast<OutgoingPacket *>(calloc(12, sizeof(OutgoingPacket)));
+    if (!incoming || !published || !outgoing)
     {
         permanentFault = true;
         return;
@@ -631,6 +774,8 @@ void setup()
     WiFi.setAutoReconnect(false);
     WiFi.begin(SP_WIFI_SSID, SP_WIFI_PASSWORD, 6);
     wifiAttempt = millis() + 15000;
+    esp_sntp_set_time_sync_notification_cb(utcSynchronized);
+    esp_sntp_set_sync_interval(15000);
     configTime(0, 0, "pool.ntp.org", "time.google.com");
     Serial.println("SmartParking Wokwi v3: 4 slots, 2 gates. Switch LEFT=active, RIGHT=clear.");
 }
@@ -672,8 +817,13 @@ void loop()
         changes[i] = slots[i].poll();
     for (int i = 0; i < 2; i++)
     {
-        presence[i].poll();
-        safety[i].poll();
+        bool presenceChanged = presence[i].poll();
+        bool safetyChanged = safety[i].poll();
+        if (presenceChanged || safetyChanged)
+            Serial.printf("SENSOR %s presence=%s safety=%s uptime_ms=%lu\n", GATES[i],
+                          presence[i].clear() ? "CLEAR" : presence[i].known ? "ACTIVE" : "UNKNOWN",
+                          safety[i].clear() ? "CLEAR" : safety[i].known ? "BLOCKED" : "UNKNOWN",
+                          (unsigned long)millis());
         Gate &g = gates[i];
         if (g.pose == "UNKNOWN" && !g.held && !g.moving && safety[i].clear() && presence[i].clear())
         {
@@ -686,8 +836,11 @@ void loop()
             g.moving = false;
             g.pose = "UNKNOWN";
             g.held = true;
-            if (synced)
-                ack(i, g.pendingId, g.pendingSession, "ERROR", "SAFETY_NOT_CLEAR");
+            if (synced) {
+                if(recoveryGates[i].moving)recoveryAck(i,"ERROR");
+                else ack(i, g.pendingId, g.pendingSession, "ERROR", "SAFETY_NOT_CLEAR");
+            }
+            recoveryGates[i].moving=false;
         }
         if (g.moving && (int32_t)(millis() - g.due) >= 0)
         {
@@ -695,8 +848,11 @@ void loop()
             g.pose = g.opening ? "OPEN" : "CLOSED";
             g.held = false;
             memory.putBool(GATES[i], g.opening);
-            if (synced)
-                ack(i, g.pendingId, g.pendingSession, g.opening ? "OPENED" : "CLOSED");
+            if (synced) {
+                if(recoveryGates[i].moving)recoveryAck(i,"CLOSED");
+                else ack(i, g.pendingId, g.pendingSession, g.opening ? "OPENED" : "CLOSED");
+            }
+            recoveryGates[i].moving=false;
         }
         if (synced && g.pose == "OPEN" && !g.moving && g.openId.length() && g.run == runId && g.epoch == modeEpoch)
         {
@@ -715,6 +871,10 @@ void loop()
             esp_mqtt_client_destroy(mqtt);
             mqtt = nullptr;
         }
+        // The stopped client cannot complete its previous PUBACK. Discard the
+        // flow-control latch, never resend the old packet on the next client.
+        publishInFlight = -1;
+        publishStartedAt = 0;
         mqttUp = false;
         networkFault = false;
         if (++failures >= 8)
@@ -743,7 +903,7 @@ void loop()
         connectMqtt();
     if (mqtt && !mqttUp && (int32_t)(millis() - nextAttempt) >= 0)
         networkFault = true;
-    if (mqttUp && subscriptions >= 5 && !announced)
+    if (mqttUp && subscriptions >= 11 && !announced)
     {
         announced = true;
         heartbeat();
@@ -754,6 +914,22 @@ void loop()
         static Packet packet;
         while (xQueueReceive(incoming, &packet, 0) == pdTRUE)
             handle(packet);
+        for (int i = 0; i < 2; i++)
+        {
+            if (!clockWait[i].waiting)
+                continue;
+            if (!synced || networkFault || millis() - clockWait[i].started >= 5000)
+                clockWait[i].waiting = false;
+            else if (utcGeneration != clockWait[i].generation ||
+                     commandUtcWindow(clockTrusted,nowMs(),clockWait[i].issued,clockWait[i].expiry,clockWait[i].ttlLimit))
+            {
+                clockWait[i].waiting = false;
+                memcpy(packet.topic, clockWait[i].topic, strlen(clockWait[i].topic) + 1);
+                memcpy(packet.data, clockWait[i].data, clockWait[i].size + 1);
+                packet.size = clockWait[i].size;
+                handle(packet, true);
+            }
+        }
         for (int i = 0; i < 4; i++)
             if (changes[i])
                 slotEvent(i, true);
@@ -766,7 +942,8 @@ void loop()
         if (synced && millis() - heartbeatAt < 1000)
             failures = 0;
     }
-    delay(5);
+    serviceOutgoing();
+    delay(10);
 }
 
 // Versioned RFID/arrival extension. RC2 sequence and wire shapes remain separate.
@@ -776,18 +953,20 @@ bool readerInitialized=false,arrivalArmed[2]={false,false};
 String arrivalIds[2],enrollChallenges[2];
 uint32_t arrivalRefresh[2]={0,0},challengeDeadlines[2]={0,0};
 uint64_t extensionSequence=0;uint32_t arrivalGeneration[2]={0,0};
+uint32_t lastReaderClockRefresh=0;
 const char *READER_IDS[]={"rfid-entry","rfid-exit"};
 void resetExtension(){for(int i=0;i<2;i++){arrivalArmed[i]=false;arrivalIds[i]="";enrollChallenges[i]="";}extensionSequence=0;}
-void publishReader(int i,const char *kind,const String &uid="",const String &challenge=""){
- if(!synced||!mqttUp||networkFault)return;
+bool publishReader(int i,const char *kind,const String &uid="",const String &challenge=""){
+ if(!synced||!mqttUp||networkFault)return false;
  DynamicJsonDocument d(1536);d["schema_version"]="qr-rfid-arrival/1";d["event_id"]=uuid();d["device_id"]=DEVICE;
  d["boot_id"]=bootId;d["connection_id"]=connectionId;d["run_id"]=runId;d["mode_epoch"]=modeEpoch;d["seq"]=++extensionSequence;
  d["reader_id"]=READER_IDS[i];d["kind"]=kind;d["generation"]=arrivalGeneration[i];
  if(challenge.length())d["arrival_id"]=nullptr;else d["arrival_id"]=arrivalIds[i];
  if(uid.length())d["uid_digest"]=uid;else d["uid_digest"]=nullptr;
  if(challenge.length())d["challenge_id"]=challenge;else d["challenge_id"]=nullptr;
- emit(String("ext/qr-rfid/v1/readers/")+READER_IDS[i]+"/events",d);
+ if(!emit(String("ext/qr-rfid/v1/readers/")+READER_IDS[i]+"/events",d))return false;
  Serial.printf("EXT %s %s arrival=%s\n",READER_IDS[i],kind,arrivalIds[i].c_str());
+ return true;
 }
 void handleExtension(Packet &packet){
  if(!synced||!mqttUp||networkFault)return;
@@ -795,7 +974,11 @@ void handleExtension(Packet &packet){
  if(!equal(d["schema_version"],"qr-rfid-arrival/1")||!equal(d["boot_id"],bootId)||!equal(d["connection_id"],connectionId)||!equal(d["run_id"],runId)||d["mode_epoch"].as<int>()!=modeEpoch||!idValid(d["challenge_id"]))return;
  for(int i=0;i<2;i++)if(equal(d["reader_id"],READER_IDS[i])&&String(packet.topic)==String(ROOT)+"/ext/qr-rfid/v1/readers/"+READER_IDS[i]+"/enroll"&&arrivalInputs[i].clear()){
   int ttl=d["ttl_seconds"]|0;if(ttl<=0||ttl>60)return;
-  enrollChallenges[i]=d["challenge_id"].as<String>();challengeDeadlines[i]=millis()+ttl*1000;Serial.printf("RFID %s enrollment armed\n",READER_IDS[i]);
+  String challenge=d["challenge_id"].as<String>();
+  if(enrollChallenges[i]==challenge)return;
+  enrollChallenges[i]=challenge;challengeDeadlines[i]=millis()+ttl*1000;
+  if(!publishReader(i,"ENROLLMENT_ARMED","",challenge)){enrollChallenges[i]="";return;}
+  Serial.printf("RFID %s enrollment armed\n",READER_IDS[i]);
  }
 }
 void extensionTick(){
@@ -815,10 +998,28 @@ void extensionTick(){
    arrivalArmed[i]=false;arrivalIds[i]=uuid();arrivalGeneration[i]++;enrollChallenges[i]="";arrivalRefresh[i]=millis();publishReader(i,"ARRIVAL_ON");
   }
   if(arrivalIds[i].length()&&millis()-arrivalRefresh[i]>=10000){arrivalRefresh[i]=millis();publishReader(i,"ARRIVAL_REFRESH");}
+  static uint32_t lastReadAt[2]={0,0};
+  // Poll SPI only for a currently armed arrival/enrollment. Unarmed readers
+  // cannot authorize anything; their repeated MFRC522 timeout polling wastes
+  // emulator work and competes with MQTT on slower demo hosts.
+  bool readingNeeded=arrivalIds[i].length()||
+      (enrollChallenges[i].length()&&(int32_t)(millis()-challengeDeadlines[i])<0);
+  if(!readingNeeded||millis()-lastReadAt[i]<100)continue;
+  lastReadAt[i]=millis();
   if(rfidReaders[i].PICC_IsNewCardPresent()&&rfidReaders[i].PICC_ReadCardSerial()){
    String uid=hashOf((const char*)rfidReaders[i].uid.uidByte,rfidReaders[i].uid.size);
    if(!permanentFault){
-    if(arrivalIds[i].length()&&arrivalInputs[i].active())publishReader(i,"RFID_READ",uid);
+    if(arrivalIds[i].length()&&arrivalInputs[i].active()){
+     // Wokwi simulation time can lag wall time under load. Start independent
+     // NTP while the operator is reviewing the plate, before a 5-second command
+     // exists. This is asynchronous; command timestamps never set the clock.
+     // Coalesce simultaneous ENTRY/EXIT taps instead of restarting SNTP twice.
+     if(!lastReaderClockRefresh||millis()-lastReaderClockRefresh>=1000){
+      lastReaderClockRefresh=millis();esp_sntp_restart();
+      Serial.printf("NTP refresh requested before RFID review reader=%s uptime_ms=%lu\n",READER_IDS[i],(unsigned long)millis());
+     }
+     publishReader(i,"RFID_READ",uid);
+    }
     else if(enrollChallenges[i].length()&&(int32_t)(millis()-challengeDeadlines[i])<0&&arrivalInputs[i].clear())publishReader(i,"RFID_READ",uid,enrollChallenges[i]);
     else {
       const char *reason = !arrivalInputs[i].clear() ? "ARRIVAL_NOT_CLEAR"
@@ -830,4 +1031,72 @@ void extensionTick(){
    rfidReaders[i].PICC_HaltA();rfidReaders[i].PCD_StopCrypto1();
   }
  }
+}
+
+// Separate, owner-approved manual recovery. These packets never consume RC2 seq
+// or claim that a missed passage occurred. Only an explicit fresh CLOSE moves.
+void resetGateRecovery(){for(auto &r:recoveryGates)r=RecoveryGate();}
+void recoveryResponse(int i,const char *kind,const char *status){
+ RecoveryGate &r=recoveryGates[i];
+ DynamicJsonDocument d(1536);
+ d["schema_version"]=r.version==2?"gate-recovery/2":"gate-recovery/1";d["event_id"]=uuid();d["device_id"]=DEVICE;
+ d["boot_id"]=bootId;d["connection_id"]=connectionId;d["run_id"]=runId;d["mode_epoch"]=modeEpoch;
+ d["recovery_id"]=r.recovery;d["challenge_id"]=r.challenge;d["command_id"]=r.command;
+ d["session_id"]=r.session;d["gate_id"]=GATES[i];d["kind"]=kind;d["status"]=status;
+ d["presence"]=presence[i].clear()?"CLEAR":presence[i].active()?"ACTIVE":"UNKNOWN";
+ d["safety"]=safety[i].clear()?"CLEAR":safety[i].active()?"BLOCKED":"UNKNOWN";
+ emit(String(r.version==2?"ext/gate-recovery/v2/gates/":"ext/gate-recovery/v1/gates/")+GATES[i]+(String(kind)=="ACK"?"/ack":"/observation"),d);
+ Serial.printf("RECOVERY %s %s %s\n",GATES[i],kind,status);
+}
+void recoveryAck(int i,const char *status){recoveryResponse(i,"ACK",status);}
+void handleGateRecovery(Packet &packet,bool clockRetried){
+ if(!synced||!mqttUp||networkFault||permanentFault||!clockTrusted||WiFi.status()!=WL_CONNECTED||packet.size>1536)return;
+ DynamicJsonDocument d(2048);if(deserializeJson(d,packet.data,packet.size)||!d.is<JsonObject>())return;
+ bool v2=equal(d["schema_version"],"gate-recovery/2");
+ if((!v2&&!equal(d["schema_version"],"gate-recovery/1"))||!equal(d["device_id"],DEVICE)||
+    !equal(d["boot_id"],bootId)||!equal(d["connection_id"],connectionId)||!equal(d["run_id"],runId)||
+    !d["mode_epoch"].is<int>()||d["mode_epoch"].as<int>()!=modeEpoch)return;
+ for(auto name:{"recovery_id","challenge_id","command_id","session_id"})if(!idValid(d[name]))return;
+ int i=gateIndex(d["gate_id"]|"");if(i<0||(v2&&i!=1)||slotIndex(d["slot_id"]|"")<0)return;
+ bool check=equal(d["kind"],"CHECK"),close=equal(d["kind"],"CLOSE");
+ String expected=String(ROOT)+(v2?"/ext/gate-recovery/v2/gates/":"/ext/gate-recovery/v1/gates/")+GATES[i]+(check?"/check":"/close");
+ if((!check&&!close)||String(packet.topic)!=expected||d.size()!=(check?17:15))return;
+ int64_t issued=utcMs(d["issued_at"]),expiry=utcMs(d["expires_at"]),now=nowMs();
+ if(issued<0||expiry<=issued||expiry-issued>(check?10000:5000)||now<issued||now>=expiry){
+  Serial.printf("RECOVERY %s UTC_WINDOW age_ms=%lld\n",GATES[i],(long long)(now-issued));
+  if(!clockRetried&&!clockWait[i].waiting&&issued>=0&&expiry>issued&&expiry-issued<=(check?10000:5000)){
+   memcpy(clockWait[i].topic,packet.topic,strlen(packet.topic)+1);memcpy(clockWait[i].data,packet.data,packet.size+1);
+   clockWait[i].size=packet.size;clockWait[i].generation=utcGeneration;clockWait[i].started=millis();
+   clockWait[i].issued=issued;clockWait[i].expiry=expiry;clockWait[i].ttlLimit=check?10000:5000;clockWait[i].waiting=true;
+  }
+  esp_sntp_restart();return;
+ }
+ Gate &g=gates[i];RecoveryGate &r=recoveryGates[i];
+ if(check){
+  if(!d["barrier_inspected"].is<bool>()||!d["barrier_inspected"].as<bool>()||
+     !(v2?d["manual_review_confirmed"]:d["vehicle_parked_confirmed"]).is<bool>()||
+     !(v2?d["manual_review_confirmed"]:d["vehicle_parked_confirmed"]).as<bool>())return;
+  if(r.challenge==d["challenge_id"].as<String>()||g.moving)return;
+  r=RecoveryGate();r.recovery=d["recovery_id"].as<String>();r.challenge=d["challenge_id"].as<String>();
+  r.version=v2?2:1;
+  r.command=d["command_id"].as<String>();r.session=d["session_id"].as<String>();r.slot=d["slot_id"].as<String>();
+  // UNKNOWN after reboot is eligible only with the persisted actuation hold and
+  // the ADMIN's explicit physical inspection. No OPEN pose is fabricated.
+  bool reviewedPose=g.pose=="OPEN"||g.pose=="CLOSED"||(g.pose=="UNKNOWN"&&g.held);
+  r.armed=reviewedPose&&presence[i].clear()&&safety[i].clear();r.checkedAt=millis();
+  recoveryResponse(i,"OBSERVATION",r.armed?"READY":"REJECTED");return;
+ }
+ if(r.version!=(v2?2:1)||!r.armed||r.moving||millis()-r.checkedAt>=5000||g.moving||
+    !equal(d["recovery_id"],r.recovery)||!equal(d["challenge_id"],r.challenge)||!equal(d["command_id"],r.command)||
+    !equal(d["session_id"],r.session)||!equal(d["slot_id"],r.slot))return;
+ if(!presence[i].clear()||!safety[i].clear()){
+  r.armed=false;recoveryAck(i,"ERROR");return;
+ }
+ String cid=d["command_id"].as<String>(),hash=hashOf(packet.data,packet.size);
+ for(int j=0;j<seenCount;j++)if(seen[j].id==cid)return;
+ if(seenCount>=128){r.armed=false;permanentFault=true;return;}
+ seen[seenCount++]={cid,hash};r.armed=false;r.moving=true;
+ g.opening=false;g.moving=true;g.due=millis()+350;g.pendingId=cid;g.pendingSession=r.session;
+ memory.putBool(GATES[i],true);servoWrite(i,false);
+ Serial.printf("RECOVERY %s CLOSE authorized; servo moving\n",GATES[i]);
 }

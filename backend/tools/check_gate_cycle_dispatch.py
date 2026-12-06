@@ -1,5 +1,5 @@
 """Synthetic backend contract fixtures, NOT Wokwi runtime or device evidence."""
-import sys,json,secrets,hashlib
+import sys,json,secrets,hashlib,os
 from pathlib import Path
 from uuid import uuid4,UUID
 import psycopg
@@ -13,14 +13,25 @@ from app.v3.simulator import Simulator
 from app.v3.repository import Repository
 from app.v3.parking import ParkingRepository
 from app.v3.mqtt_runtime import BackendTransport
+from app.v3.rfid_pool import RFIDPool
+from app.v3.parking_exceptions import ParkingExceptions
 import threading
 from types import SimpleNamespace
 
 def main():
  import argparse
- p=argparse.ArgumentParser();p.add_argument('--run',required=True);p.add_argument('--evidence',type=Path,required=True);p.add_argument('--two-cards',action='store_true');a=p.parse_args();a.evidence.mkdir(parents=True,exist_ok=False)
- credentials=Path(r'C:\Users\Admin\Documents\Codex\2026-10-18\files-mentioned-by-the-user-codex\work\p02\host-pg.secret.json')
- c=json.loads(credentials.read_text(encoding='utf-8-sig'));runtime=json.loads(Path(r'C:\Users\Admin\AppData\Local\Temp\spv3-fix02-runtime-20261108-r01.secret.json').read_text());dbname='spv3_test_ext_'+a.run
+ p=argparse.ArgumentParser()
+ p.add_argument('--run',required=True);p.add_argument('--evidence',type=Path,required=True)
+ p.add_argument('--owner-file',type=Path,default=os.getenv('SPV3_OWNER_FILE'))
+ p.add_argument('--runtime-file',type=Path,default=os.getenv('SPV3_RUNTIME_FILE'))
+ group=p.add_mutually_exclusive_group()
+ group.add_argument('--two-cards',action='store_true');group.add_argument('--pool',action='store_true')
+ a=p.parse_args()
+ if not a.owner_file or not a.runtime_file:p.error('provide --owner-file and --runtime-file or the corresponding SPV3 environment variables')
+ if not a.run.isascii() or not a.run.isalnum() or len(a.run)>40:p.error('run requires 1–40 ASCII alphanumeric characters')
+ a.evidence.mkdir(parents=True,exist_ok=False)
+ credentials=a.owner_file
+ c=json.loads(credentials.read_text(encoding='utf-8-sig'));runtime=json.loads(a.runtime_file.read_text(encoding='utf-8-sig'));dbname='spv3_test_ext_'+a.run
  assert a.run.isalnum() and c['host']=='127.0.0.1' and c['port']==55432
  with psycopg.connect(**{**c,'dbname':'postgres'},autocommit=True) as ctl:
   assert Path(ctl.execute("show data_directory").fetchone()[0]).resolve()==(credentials.parent/'host-pgdata').resolve()
@@ -57,9 +68,9 @@ def main():
   assert len(published)==count+1
   assert sim.command(published[-1][1])=='APPLIED'
  sim.heartbeat()
- if a.two_cards:
+ if a.two_cards or a.pool:
   try:
-   results=two_cards(db,ext,sim,actor,published,dispatch)
+   results=(pool_workflow if a.pool else two_cards)(db,ext,sim,actor,published,dispatch)
    (a.evidence/'results.json').write_text(json.dumps(results,indent=2))
    print(json.dumps(results))
   finally:
@@ -83,6 +94,29 @@ def main():
   v=dict(schema_version='qr-rfid-arrival/1',event_id=str(uuid4()),device_id='esp32-01',boot_id=sim.boot_id,connection_id=sim.connection_id,run_id=sim.run_id,mode_epoch=sim.mode_epoch,seq=seq,kind=kind,reader_id=reader,arrival_id=str(arrival) if arrival else None,generation=generation,uid_digest=uid if kind=='RFID_READ' else None,challenge_id=challenge)
   result=ext.receive(PREFIX+'/readers/'+reader+'/events',json.dumps(v).encode());return v,result
  challenge=ext.challenge(actor,UUID(e['enrollment_id']),'rfid-entry')
+ assert ext.view()['enrollments'][0]['reader_ready'] is False
+ _,outcome=event('rfid-entry','ENROLLMENT_ARMED',challenge=challenge['challenge_id']);assert outcome=='ENROLLMENT_ARMED'
+ assert ext.view()['enrollments'][0]['reader_ready'] is True
+ with db.transaction() as tx:
+  tx.execute(text("update sp_v3_ext.enrollments set challenge_expires_at=clock_timestamp()-interval '1 second' where enrollment_id=:id"),{'id':UUID(e['enrollment_id'])})
+ assert ext.view()['enrollments'][0]['reader_ready'] is False
+ previous_challenge=challenge['challenge_id']
+ challenge=ext.challenge(actor,UUID(e['enrollment_id']),'rfid-entry')
+ _,outcome=event('rfid-entry','ENROLLMENT_ARMED',challenge=previous_challenge);assert outcome=='REJECTED'
+ assert ext.view()['enrollments'][0]['reader_ready'] is False
+ _,outcome=event('rfid-entry','ENROLLMENT_ARMED',challenge=challenge['challenge_id']);assert outcome=='ENROLLMENT_ARMED'
+ v,outcome=event('rfid-entry','RFID_READ',challenge=challenge['challenge_id']);assert outcome=='ENROLLMENT_READ'
+ expired_read=UUID(v['event_id'])
+ expired_revision=ext.view()['enrollments'][0]['revision']
+ with db.transaction() as tx:
+  tx.execute(text("update sp_v3_ext.enrollments set challenge_expires_at=clock_timestamp()-interval '1 millisecond' where enrollment_id=:id"),{'id':UUID(e['enrollment_id'])})
+ try:
+  ext.bind(actor,UUID(e['enrollment_id']),expired_read,expired_revision)
+  raise AssertionError('expired reader challenge accepted')
+ except ExtensionError as error:
+  assert str(error)=='READER_EVIDENCE_REQUIRED'
+ challenge=ext.challenge(actor,UUID(e['enrollment_id']),'rfid-entry')
+ _,outcome=event('rfid-entry','ENROLLMENT_ARMED',challenge=challenge['challenge_id']);assert outcome=='ENROLLMENT_ARMED'
  v,outcome=event('rfid-entry','RFID_READ',challenge=challenge['challenge_id']);assert outcome=='ENROLLMENT_READ'
  view=ext.view();enrollment=view['enrollments'][0]
  card=ext.bind(actor,UUID(e['enrollment_id']),UUID(v['event_id']),enrollment['revision']);assert card['state']=='BOUND'
@@ -277,6 +311,163 @@ def two_cards(db, ext, sim, actor, published, dispatch):
                 both_active_in_distinct_slots=True, wrong_bound_card_denied=True,
                 first_exit_keeps_second_active=True, automatic_close_after_clear=4,
                 sessions=[dict(plate=car[0], slot=car[2], state=state(car[3])) for car in cars])
+
+
+def pool_workflow(db, ext, sim, actor, published, dispatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from sqlalchemy.exc import DBAPIError
+
+    pool = RFIDPool(ext)
+    exceptions = ParkingExceptions(ext)
+    seq = 0
+    generations = {'rfid-entry': 0, 'rfid-exit': 0}
+    uid_one = hashlib.sha256(b'fixture-card-1').hexdigest()
+    uid_two = hashlib.sha256(b'fixture-card-2').hexdigest()
+
+    def send(reader, kind, *, arrival=None, challenge=None, uid=None):
+        nonlocal seq
+        if kind == 'ARRIVAL_ON':
+            generations[reader] += 1
+        seq += 1
+        event = dict(schema_version='qr-rfid-arrival/1', event_id=str(uuid4()),
+                     device_id='esp32-01', boot_id=sim.boot_id, connection_id=sim.connection_id,
+                     run_id=sim.run_id, mode_epoch=sim.mode_epoch, seq=seq, kind=kind,
+                     reader_id=reader, arrival_id=str(arrival) if arrival else None,
+                     generation=generations[reader] if arrival else 0,
+                     uid_digest=uid, challenge_id=str(challenge) if challenge else None)
+        result = ext.receive(PREFIX+'/readers/'+reader+'/events', json.dumps(event).encode())
+        return UUID(event['event_id']), result
+
+    def denied(code, callback):
+        try:
+            callback()
+        except ExtensionError as error:
+            assert str(error) == code, str(error)
+        else:
+            raise AssertionError(code + ' was accepted')
+
+    def record(uid, label):
+        challenge = UUID(pool.arm(actor, 'rfid-entry', label)['challenge_id'])
+        wrong, result = send('rfid-exit', 'RFID_READ', challenge=challenge, uid=uid)
+        assert result == 'REJECTED'
+        denied('READER_EVIDENCE_REQUIRED', lambda: pool.register(actor, uuid4(), challenge, wrong))
+        before_ack, result = send('rfid-entry', 'RFID_READ', challenge=challenge, uid=uid)
+        assert result == 'ENROLLMENT_READ'
+        denied('READER_EVIDENCE_REQUIRED', lambda: pool.register(actor, uuid4(), challenge, before_ack))
+        _, result = send('rfid-entry', 'ENROLLMENT_ARMED', challenge=challenge)
+        assert result == 'ENROLLMENT_ARMED'
+        event, result = send('rfid-entry', 'RFID_READ', challenge=challenge, uid=uid)
+        assert result == 'ENROLLMENT_READ'
+        request = uuid4()
+        receipt = pool.register(actor, request, challenge, event)
+        assert receipt.status == 201 and pool.register(actor, request, challenge, event) == receipt
+        return UUID(receipt.body['card_id'])
+
+    def current(reader, uid=None):
+        arrival = uuid4()
+        assert send(reader, 'ARRIVAL_ON', arrival=arrival)[1] == 'ARRIVAL_ACCEPTED'
+        event = None
+        if uid:
+            event, outcome = send(reader, 'RFID_READ', arrival=arrival, uid=uid)
+            assert outcome == 'ARRIVAL_READ'
+        row = next(a for a in ext.view()['arrivals'] if a['arrival_id'] == arrival)
+        return arrival, row['revision'], event
+
+    def authorize(data, plate, request=None):
+        arrival, revision, event = data
+        return ext.authorize(actor, arrival, request or uuid4(), revision, event, plate)
+
+    def cross(gate, receipt):
+        assert receipt.status == 202, receipt.body
+        dispatch(UUID(receipt.body['command_id']))
+        sim.passage(gate, 'ENTERED')
+        sim.passage(gate, 'CLEARED')
+        return UUID(receipt.body['session_id']), receipt.body['assigned_slot']
+
+    def session(sid):
+        with db.transaction() as tx:
+            return tx.execute(text('select * from sp_v3.parking_sessions where session_id=:sid'),
+                              {'sid': sid}).mappings().one()
+
+    def card_state(card):
+        return next(c['state'] for c in pool.inventory() if c['card_id'] == card)
+
+    card_one, card_two = record(uid_one, 'Thẻ luân chuyển 01'), record(uid_two, 'Thẻ luân chuyển 02')
+    assert card_state(card_one) == 'AVAILABLE'
+    challenge = UUID(pool.arm(actor, 'rfid-entry', 'Thẻ trùng')['challenge_id'])
+    send('rfid-entry', 'ENROLLMENT_ARMED', challenge=challenge)
+    event, _ = send('rfid-entry', 'RFID_READ', challenge=challenge, uid=uid_one)
+    denied('RFID_ALREADY_BOUND', lambda: pool.register(actor, uuid4(), challenge, event))
+    try:
+        with db.engine.begin() as pooled:
+            pooled.execute(text("update sp_v3_ext.pool_cards set state='BLOCKED' where card_id=:id"), {'id': card_one})
+        raise AssertionError('inventory allowed pooled writes')
+    except DBAPIError as error:
+        assert error.orig.sqlstate == '42501'
+
+    first = current('rfid-entry', uid_one)
+    request = uuid4()
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        pair = list(workers.map(lambda _: authorize(first, '51A12345', request), range(2)))
+    assert pair[0] == pair[1]
+    sid_one, slot_one = cross('ENTRY', pair[0])
+    assert card_state(card_one) == 'IN_USE'
+    denied('CARD_RETURN_NOT_READY', lambda: pool.update(actor, uuid4(), card_one, 'RETURN', sid_one, ''))
+    send('rfid-entry', 'ARRIVAL_OFF', arrival=first[0])
+    sim.slot(slot_one, True, 'ENTRY')
+    assert session(sid_one)['state'] == 'ACTIVE'
+
+    second = current('rfid-entry', uid_two)
+    sid_two, slot_two = cross('ENTRY', authorize(second, '51A67890'))
+    assert slot_one != slot_two
+    send('rfid-entry', 'ARRIVAL_OFF', arrival=second[0])
+    wrong_slot = next(p for p in ('P01','P02','P03','P04') if p not in (slot_one,slot_two))
+    sim.slot(wrong_slot, True)
+    sim.slot(slot_two, False)
+    assert session(sid_two)['state'] == 'ENTRY_PENDING'
+    moved = exceptions.update_session(actor, uuid4(), sid_two, session(sid_two)['revision'],
+                                      'MOVE_SLOT', '51A67890', 'Fixture verified wrong slot', wrong_slot)
+    assert moved.body['state'] == 'ACTIVE' and moved.body['slot_id'] == wrong_slot
+    sim.slot(wrong_slot, False)
+    sim.slot(slot_two, True)
+    moved = exceptions.update_session(actor, uuid4(), sid_two, session(sid_two)['revision'],
+                                      'MOVE_SLOT', '51A67890', 'Fixture verified relocation', slot_two)
+    assert moved.body['slot_id'] == slot_two and moved.body['card_id'] == str(card_two)
+
+    sim.slot(slot_one, False)
+    assert session(sid_one)['state'] == 'ACTIVE'
+    exit_one = current('rfid-exit', uid_one)
+    denied('CARD_OR_PLATE_MISMATCH', lambda: authorize(exit_one, '51A67890'))
+    cross('EXIT', authorize(exit_one, '51A12345'))
+    send('rfid-exit', 'ARRIVAL_OFF', arrival=exit_one[0])
+    assert card_state(card_one) == 'RETURN_PENDING' and session(sid_two)['state'] == 'ACTIVE'
+    premature = current('rfid-entry', uid_one)
+    denied('CARD_RETURN_PENDING', lambda: authorize(premature, '51A54321'))
+    assert pool.update(actor, uuid4(), card_one, 'RETURN', sid_one, '').body['state'] == 'AVAILABLE'
+    sid_reused, slot_reused = cross('ENTRY', authorize(premature, '51A54321'))
+    send('rfid-entry', 'ARRIVAL_OFF', arrival=premature[0])
+    sim.slot(slot_reused, False)
+    assert session(sid_reused)['state'] == 'ENTRY_PENDING'
+    no_park = current('rfid-exit', uid_one)
+    cross('EXIT', authorize(no_park, '51A54321'))
+    send('rfid-exit', 'ARRIVAL_OFF', arrival=no_park[0])
+    assert session(sid_reused)['state'] == 'COMPLETED' and card_state(card_one) == 'RETURN_PENDING'
+    assert pool.update(actor, uuid4(), card_one, 'RETURN', sid_reused, '').status == 200
+
+    sim.slot(slot_two, False)
+    lost = current('rfid-exit')
+    result = exceptions.lost_exit(actor, uuid4(), lost[0], lost[1], sid_two, '51A67890', 'Fixture verified registration')
+    cross('EXIT', result)
+    send('rfid-exit', 'ARRIVAL_OFF', arrival=lost[0])
+    assert session(sid_two)['state'] == 'COMPLETED' and card_state(card_two) == 'LOST'
+    assert len(pool.history(card_one)['sessions']) == 2
+    assert len(published) == 12
+    return dict(fixture_type='ISOLATED_POSTGRES_BACKEND_CONTRACT', network_publishes=0,
+                migration_round_trip=True, pool_registration_requires_reader_ack=True, wrong_reader_denied=True,
+                duplicate_uid_denied=True, pooled_dml_fenced=True, idempotent_entry=True, two_distinct_slots=True,
+                return_requires_completed=True, return_required_before_reuse=True, reused_with_new_plate=True,
+                wrong_slot_and_relocation=True, no_park_exit_without_occupied=True, lost_card_verified_exit=True,
+                all_completed=[str(sid_one), str(sid_reused), str(sid_two)])
 
 
 if __name__=='__main__':main()

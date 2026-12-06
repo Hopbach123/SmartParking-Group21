@@ -20,31 +20,54 @@ def recover(s,session,now,reason):
  alert(s,now,'RECOVERY_REQUIRED',session.session_id)
 
 class ParkingRepository(Repository):
- def reserve_exit(self,actor,request_id,plate,card_token,*,_verified_card_id=None):
-  actor,rid=UUID(str(actor)),UUID(str(request_id));normalized=canonical_plate(plate);digest_token=token_digest(card_token) if _verified_card_id is None else fingerprint({'verified_card_id':str(_verified_card_id)})
-  digest=fingerprint({'plate':normalized,'token_digest':digest_token});op='exit.scan'
+ def reserve_exit(self,actor,request_id,plate,card_token,*,_verified_card_id=None,
+                  _verified_arrival_id=None,_lost_reason=None):
+  actor,rid=UUID(str(actor)),UUID(str(request_id));normalized=canonical_plate(plate)
+  digest_token=token_digest(card_token) if _verified_card_id is None else fingerprint({'verified_card_id':str(_verified_card_id)})
+  intent={'plate':normalized,'token_digest':digest_token}
+  if _lost_reason:intent.update(arrival_id=str(_verified_arrival_id),lost_reason=_lost_reason)
+  digest=fingerprint(intent);op='exit.lost_card' if _lost_reason else 'exit.scan'
   with self.database.transaction() as s:
-   r=self._control(s);self._actor(s,actor);cached=self._cached(s,actor,op,rid,digest)
+   r=self._control(s);self._actor(s,actor,admin=bool(_lost_reason));cached=self._cached(s,actor,op,rid,digest)
    if cached:return cached
    def deny(code,status=409):return self._finish(s,r,actor,op,rid,digest,self._error(code,rid,status),'exit')
    d=s.get(Device,'esp32-01')
    if d.state!='ONLINE':return deny('DEVICE_UNAVAILABLE',503)
    card=s.scalar(select(Card).where(Card.card_id==_verified_card_id if _verified_card_id is not None else Card.token_hash==digest_token))
-   if not card or card.status!='ACTIVE':return deny('CREDENTIAL_MISMATCH',403)
-   session=s.scalar(select(ParkingSession).where(ParkingSession.card_id==card.card_id,ParkingSession.plate_normalized==normalized,ParkingSession.state=='ACTIVE').with_for_update())
+   if not card or card.status!='ACTIVE' and not _lost_reason:return deny('CREDENTIAL_MISMATCH',403)
+   states=('ACTIVE','ENTRY_PENDING') if _verified_arrival_id else ('ACTIVE',)
+   session=s.scalar(select(ParkingSession).where(ParkingSession.card_id==card.card_id,ParkingSession.plate_normalized==normalized,ParkingSession.state.in_(states)).with_for_update())
    if session is None:return deny('CREDENTIAL_MISMATCH',403)
    slot=s.get(ParkingSlot,session.slot_id);gate=s.get(GateDevice,'EXIT')
    if gate.owner_session_id is not None:return deny('GATE_BUSY')
    if not gate.trusted or not gate.confirmed or gate.state!='CLOSED':return deny('GATE_UNTRUSTED',503)
    extension_exists=s.scalar(text("select to_regprocedure('sp_v3_ext.valid_departure(uuid,boolean)')"))
    departure=bool(extension_exists and s.scalar(text('select sp_v3_ext.valid_departure(:sid,false)'),{'sid':session.session_id}))
-   if not slot.trusted or (slot.occupancy!='OCCUPIED' and not departure):return deny('BASELINE_UNTRUSTED',503)
-   now=s.scalar(text('select clock_timestamp()'));session.state='EXIT_PENDING';session.updated_at=now;session.revision+=1
+   crossed=None
+   if session.state=='ENTRY_PENDING':
+    if not _verified_arrival_id or not s.scalar(text("select to_regprocedure('sp_v3_ext.no_park_entry(uuid)')")):return deny('ENTRY_EVIDENCE_REQUIRED')
+    crossed=s.execute(text("select * from sp_v3_ext.current_crossing(:sid,'ENTRY') where open_id=sp_v3_ext.no_park_entry(:sid)"),{'sid':session.session_id}).one_or_none()
+    if crossed is None:return deny('ENTRY_EVIDENCE_REQUIRED')
+   if not slot.trusted or (slot.occupancy!='OCCUPIED' and not departure and crossed is None):return deny('BASELINE_UNTRUSTED',503)
+   now=s.scalar(text('select clock_timestamp()'))
+   if crossed is not None or _lost_reason:
+    s.execute(text("""
+     insert into sp_v3_ext.exit_verifications(session_id,arrival_id,entry_open_id,lost_card,verified_by,reason,verified_at)
+     values(:sid,:aid,:open,:lost,:actor,:reason,:now)
+    """),{'sid':session.session_id,'aid':_verified_arrival_id,'open':crossed.open_id if crossed else None,
+          'lost':bool(_lost_reason),'actor':actor,'reason':_lost_reason or 'Verified ENTRY crossing with assigned slot empty','now':now})
+   if _lost_reason:
+    card.status='BLOCKED';card.revision+=1
+    s.execute(text("update sp_v3_ext.pool_cards set state='LOST' where card_id=:id"),{'id':card.card_id})
+    s.flush()
+   if crossed:session.entry_at=crossed.closed_at
+   session.state='EXIT_PENDING';session.updated_at=now;session.revision+=1
    gate.owner_session_id=session.session_id;gate.state='OPENING';gate.confirmed=False;gate.revision+=1;s.flush()
    command=make_command(s,r,d,session,'EXIT','OPEN',now,digest)
    if departure:s.execute(text('update sp_v3_ext.slot_departures set bound_exit_open_id=:cid where session_id=:sid and invalidated_at is null'),{'cid':command.command_id,'sid':session.session_id})
    body=dict(schema_version='3.0',request_id=str(rid),decision='ACCEPTED',session_id=str(session.session_id),assigned_slot=session.slot_id,gate_id='EXIT',command_id=str(command.command_id),session_state='EXIT_PENDING',command_state='PENDING',stream_id=str(r.stream_id),revision=r.revision+1)
-   return self._finish(s,r,actor,op,rid,digest,Result(202,body),str(session.session_id))
+   return self._finish(s,r,actor,op,rid,digest,Result(202,body),str(session.session_id),
+                       audit_details={'reason':_lost_reason,'card_id':str(card.card_id)} if _lost_reason else None)
 
 def make_command(s,r,d,session,gate,action,now,digest,parent=None,clear=None):
  cid=uuid4();deadline=now+timedelta(seconds=5)
@@ -98,16 +121,19 @@ def apply_sensor(s,r,d,event,value,previous,trusted,now):
  if not value['session_id']:return
  session=s.get(ParkingSession,UUID(value['session_id']));cmd=s.get(GateCommand,UUID(value['command_id']))
  if session is None or cmd is None:return
- if session.state=='RECOVERY':return
  expected='ENTRY' if value['occupied'] else 'EXIT'
+ if session.state!=expected+'_PENDING':return
  if (cmd.session_id,cmd.gate_id,cmd.action,cmd.run_id,cmd.mode_epoch,cmd.boot_id,cmd.connection_id,session.slot_id)!=(session.session_id,expected,'OPEN',r.run_id,d.mode_epoch,d.boot_id,d.connection_id,value['slot_id']):
   recover(s,session,now,'SENSOR_MISMATCH');alert(s,now,'SENSOR_MISMATCH',value['slot_id']);return
  if not trusted or previous!=('EMPTY' if value['occupied'] else 'OCCUPIED'):return
- if now>=cmd.created_at+timedelta(seconds=60):recover(s,session,now,'SESSION_TIMEOUT');return
+ if now>=cmd.created_at+timedelta(seconds=60) and not (
+  expected=='ENTRY' and s.scalar(text("select to_regprocedure('sp_v3_ext.current_crossing(uuid,text)')"))
+  and s.scalar(text("select exists(select 1 from sp_v3_ext.current_crossing(:sid,'ENTRY'))"),{'sid':session.session_id})
+ ):recover(s,session,now,'SESSION_TIMEOUT');return
  evidence(s,event,cmd,'SLOT_OCCUPIED' if value['occupied'] else 'SLOT_EMPTY');complete(s,r,d,session,now)
 
 def session_view(s):
- return dict(session_id=str(s.session_id),plate=s.plate_normalized,card_id=str(s.card_id),slot_id=s.slot_id,state=s.state,recovery_from_state=s.recovery_from_state,created_at=z(s.created_at),entry_at=z(s.entry_at),exit_at=z(s.exit_at),revision=s.revision)
+ return dict(session_id=str(s.session_id),plate=s.plate_normalized,card_id=str(s.card_id),slot_id=s.slot_id,state=s.state,recovery_from_state=s.recovery_from_state,recovery_reason=s.recovery_reason,created_at=z(s.created_at),entry_at=z(s.entry_at),exit_at=z(s.exit_at),revision=s.revision)
 
 def alert_view(a):return dict(alert_id=str(a.alert_id),code=a.code,severity=a.severity,status=a.status,entity_id=a.entity_id,occurrences=a.occurrences,revision=a.revision)
 

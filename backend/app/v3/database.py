@@ -25,7 +25,7 @@ class Database:
   self.ownership_generation=None;self.ownership_lock=threading.RLock();self.on_ownership_lost=None
   self._transaction_thread=threading.local()
   self.url=validate_test_url(url)
-  self.engine=create_engine(self.url,pool_pre_ping=True,pool_size=8,max_overflow=8,echo=False,connect_args={'connect_timeout':5,'options':'-c timezone=UTC -c application_name=smartparking_p02'})
+  self.engine=create_engine(self.url,pool_pre_ping=True,pool_size=8,max_overflow=8,echo=False,hide_parameters=True,connect_args={'connect_timeout':5,'options':'-c timezone=UTC -c application_name=smartparking_p02'})
   if app_role:
    @event.listens_for(self.engine,'connect')
    def role(connection,record):

@@ -160,8 +160,11 @@ class Ingestion:
                             if session.state!='RECOVERY':recover(s,session,now,'SENSOR_FRESHNESS_TIMEOUT')
                         alert(s,now,'SENSOR_MISMATCH',slot.slot_id,'WARNING')
             for cmd in s.scalars(select(GateCommand).where(GateCommand.state=='PENDING',GateCommand.deadline_at<=now)):
-                cmd.state='TIMEOUT';cmd.terminal_at=now;cmd.error_code='ACK_TIMEOUT'
+                # Load before changing the command. A SELECT autoflush must not
+                # persist TIMEOUT before dispatch_state is finalized, because
+                # terminal commands are immutable at the database boundary.
                 outbox=s.scalar(select(Outbox).where(Outbox.command_id==cmd.command_id))
+                cmd.state='TIMEOUT';cmd.terminal_at=now;cmd.error_code='ACK_TIMEOUT'
                 if outbox and outbox.state in ('READY','ATTEMPTED'):
                     outbox.state='SUPPRESSED' if outbox.state=='READY' else 'AMBIGUOUS'
                     cmd.dispatch_state=outbox.state
@@ -175,10 +178,13 @@ class Ingestion:
                 slot.trusted=False;slot.occupancy='UNKNOWN';slot.revision+=1
                 command_expired=True
                 alert(s,now,'GATE_TIMEOUT',cmd.gate_id);alert(s,now,'RECOVERY_REQUIRED',session.session_id)
+            verified_crossing=s.scalar(text("select to_regprocedure('sp_v3_ext.current_crossing(uuid,text)')"))
             for session in s.scalars(select(ParkingSession).where(ParkingSession.state.in_(('ENTRY_PENDING','EXIT_PENDING')))):
                 gate_id='ENTRY' if session.state=='ENTRY_PENDING' else 'EXIT'
                 opened=s.scalar(select(GateCommand).where(GateCommand.session_id==session.session_id,GateCommand.gate_id==gate_id,GateCommand.action=='OPEN').order_by(GateCommand.created_at.desc()))
-                if opened and (now>=opened.created_at+timedelta(seconds=60) or opened.ack_at and now>=opened.ack_at+timedelta(seconds=30) and not s.scalar(select(SessionEvidence.event_id).where(SessionEvidence.command_id==opened.command_id,SessionEvidence.kind=='CLEARED'))):
+                waiting_for_slot=(opened and gate_id=='ENTRY' and verified_crossing and
+                    s.scalar(text("select exists(select 1 from sp_v3_ext.current_crossing(:sid,'ENTRY'))"),{'sid':session.session_id}))
+                if not waiting_for_slot and opened and (now>=opened.created_at+timedelta(seconds=60) or opened.ack_at and now>=opened.ack_at+timedelta(seconds=30) and not s.scalar(select(SessionEvidence.event_id).where(SessionEvidence.command_id==opened.command_id,SessionEvidence.kind=='CLEARED'))):
                     recover(s,session,now,'SESSION_EVIDENCE_TIMEOUT');command_expired=True
             if expired:
                 self._revoke(s,now,'DEVICE_TIMEOUT');d.state='OFFLINE';d.baseline_at=None

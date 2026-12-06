@@ -21,3 +21,11 @@ def test_read_requires_one_current_arrival_or_enrollment_challenge():
 def test_policy_rejects_invalid_thresholds():
  with pytest.raises(ValueError):ExtensionPolicy(claim_ttl=0)
  with pytest.raises(ValueError):ExtensionPolicy(departure_warning=600,departure_review=120)
+
+def test_enrollment_armed_requires_challenge_without_card_or_arrival():
+ value=fixture()
+ value.update(kind='ENROLLMENT_ARMED',arrival_id=None,challenge_id=str(uuid4()))
+ topic=PREFIX+'/readers/rfid-entry/events'
+ assert decode_event(topic,json.dumps(value).encode())['kind']=='ENROLLMENT_ARMED'
+ for invalid in ({'challenge_id':None},{'arrival_id':str(uuid4())},{'uid_digest':'a'*64}):
+  with pytest.raises(ValueError):decode_event(topic,json.dumps(value|invalid).encode())

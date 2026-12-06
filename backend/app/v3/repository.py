@@ -39,10 +39,11 @@ class Repository:
    return Result(row.http_status,row.response_json)
  def _error(self,code,request_id,status):
   return Result(status,{'schema_version':'3.0','error':{'code':code,'message':'Request denied','correlation_id':str(request_id),'request_id':str(request_id),'retryable':False}})
- def _finish(self,s,control,actor,op,rid,digest,result,resource):
+ def _finish(self,s,control,actor,op,rid,digest,result,resource,*,audit_details=None):
   now=s.scalar(select(text('clock_timestamp()')))
   s.add(IdempotencyRecord(actor_id=actor,operation=op,request_id=rid,request_hash=digest,http_status=result.status,response_json=result.body,created_at=now))
-  s.add(AuditLog(actor_id=actor,action=op,resource=resource,outcome=str(result.status),correlation_id=rid,received_at=now,details={'code':result.body.get('error',{}).get('code','ACCEPTED')}))
+  details={'code':result.body.get('error',{}).get('code','ACCEPTED'),**(audit_details or {})}
+  s.add(AuditLog(actor_id=actor,action=op,resource=resource,outcome=str(result.status),correlation_id=rid,received_at=now,details=details))
   control.revision+=1;control.updated_at=now;s.flush();return result
  def register_card(self,actor,request_id,label,card_token,*,fault=None):
   actor,request_id=UUID(str(actor)),UUID(str(request_id));token_hash=token_digest(card_token)

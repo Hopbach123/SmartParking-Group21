@@ -5,9 +5,14 @@ frontend/dist-v3-sensors/
 artifacts/
 debug.log
 .venv/
+.venv-v3/
 venv/
 __pycache__/
+.pytest_cache/
 *.pyc
+*.secret.json
+config.local.h
+.pio/
 .env
 .env.*
 !.env.example

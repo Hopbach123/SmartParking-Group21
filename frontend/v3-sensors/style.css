@@ -22,3 +22,84 @@ button:focus-visible,a:focus-visible{outline:3px solid #85b5ff;outline-offset:3p
 .sensor-health{background:#fff;border:1px solid #dce6f5;border-radius:12px;padding:16px;margin-bottom:20px}.sensor-health>div{display:flex;gap:16px;flex-wrap:wrap}.sensor-health span,.sensor-health p{font-size:12px}.sensor-health ul{color:#986323;font-size:13px;line-height:1.8}.sensor-detail{display:grid;gap:5px;text-align:left;margin-top:12px;font-size:10px;overflow-wrap:anywhere}.sensor-status.online{color:#168162}.sensor-status.stale,.sensor-status.offline{color:#a65c12}.parking-slot{height:auto!important;min-height:235px}.sensor-detail .sensor-status{font-size:11px}
 
 .extension-panel{padding:22px;margin-bottom:22px}.arrival-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}.arrival-grid article{background:#f3f7ff;border:1px solid #dce8ff;padding:18px;border-radius:12px;min-width:0}.extension-panel input{margin-bottom:12px}.extension-panel button{margin:8px 8px 8px 0;min-height:42px}.enrollment-form{border-top:1px solid #e1e7f0;padding-top:20px}.claim-qr{display:block;max-width:100%;height:auto;background:#fff}.claim-page{max-width:600px;padding:24px;margin:auto}.claim-page .panel{padding:28px}.extension-panel p{overflow-wrap:anywhere}@media(max-width:650px){.arrival-grid{grid-template-columns:1fr}}
+
+.extension-panel {
+  --rfid-line: #dce5f0;
+  --rfid-muted: #4c5d76;
+  --rfid-space: 16px;
+  scroll-margin-top: 80px;
+}
+.extension-panel h2 { font-size: clamp(19px, 2vw, 25px); }
+.extension-panel h3 { font-size: 16px; }
+.system-status .audit-scroll { max-height: 24rem; overflow: auto; }
+.extension-panel p { color: var(--rfid-muted); font-size: 13px; }
+.extension-panel input, .extension-panel select { font: inherit; font-size: 14px; }
+.extension-panel select {
+  display: block;
+  margin-top: 7px;
+  padding: 10px;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cdd8e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #23314a;
+}
+.extension-panel button { min-height: 44px; font-size: 13px; }
+.extension-panel summary {
+  padding: 10px 0;
+  width: fit-content;
+  min-height: 44px;
+  cursor: pointer;
+  color: #1552c5;
+  font-size: 13px;
+  font-weight: 650;
+  outline-offset: 4px;
+}
+.extension-panel :is(summary, select):focus-visible, .arrival-grid article:focus-visible {
+  outline: 2px solid #155eef;
+}
+.arrival-grid article { scroll-margin-top: 80px; }
+.arrival-grid form, .rfid-reason { margin-top: 12px; }
+.arrival-grid .rfid-arrival-state { color: #194994; font-size: 14px; font-weight: 650; margin: 5px 0; }
+.rfid-notice { margin-top: 10px; background: #eaf6ef; border: 1px solid #bedfc9; border-radius: 8px; padding: 10px 12px; }
+.rfid-help { margin: 8px 0; }
+.gate-passage-guide { overflow-wrap: anywhere; line-height: 1.55; }
+.gate-card .gate-passage-guide { font-size: 12px; margin: 12px 0; }
+.gate-card .gate-passage-guide p { margin: 8px 0 0; }
+.gate-recovery-panel { margin: 16px 0; padding: 16px; border: 1px solid var(--rfid-line); border-radius: 8px; }
+.gate-recovery-panel .recovery-confirm { display: flex; align-items: start; gap: 8px; margin: 12px 0; }
+.gate-recovery-panel .recovery-confirm input { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 2px 0 0; }
+.rfid-inventory, .rfid-exceptions, .enrollment-form { border-top: 1px solid var(--rfid-line); padding-top: var(--rfid-space); margin-top: var(--rfid-space); }
+.rfid-section-head { display: flex; justify-content: space-between; align-items: start; gap: var(--rfid-space); flex-wrap: wrap; }
+.rfid-section-head label { width: min(100%, 240px); }
+.rfid-inline-form { display: flex; gap: var(--rfid-space); align-items: end; flex-wrap: wrap; margin: 8px 0; }
+.rfid-inline-form label { min-width: min(100%, 170px); flex: 1 1 170px; }
+.rfid-inline-form :is(input, select), .rfid-inline-form button { margin-bottom: 0; }
+.rfid-inline-form button { margin-top: 0; }
+.rfid-card-list { list-style: none; margin: 0; padding: 0; }
+.rfid-card-list li {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) auto minmax(90px, auto);
+  gap: var(--rfid-space);
+  align-items: center;
+  border-bottom: 1px solid var(--rfid-line);
+  padding: 8px 0;
+}
+.rfid-card-list .badge { font-size: 11px; justify-self: start; }
+.rfid-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rfid-history { padding: 10px 0; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+ .parking-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .gates-panel { grid-template-columns: minmax(0, 1fr); }
+ .gates-panel > .section-title, .gates-panel > h2 { grid-column: 1; }
+ .gate-card { margin-left: 0; margin-right: 0; }
+}
+.enrollment-form .claim-qr { margin-top: 12px; }
+@media (max-width: 650px) {
+  .extension-panel { padding: 14px; }
+  .arrival-grid article { padding: 12px; }
+  .rfid-card-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .rfid-card-list .rfid-actions { grid-column: 1 / -1; }
+}
