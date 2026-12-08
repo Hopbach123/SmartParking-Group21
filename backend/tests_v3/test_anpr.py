@@ -171,3 +171,27 @@ def test_two_recognitions_cannot_authorize_twice(anpr_case):
     assert c['anpr'].authorize(c['actor'],uuid4(),c['aid'],rev,event,a['recognition_id'],'51A12345').status==202
     with pytest.raises(ExtensionError,match='NOT_CURRENT'):c['anpr'].authorize(c['actor'],uuid4(),c['aid'],rev,event,b['recognition_id'],'51A12345')
     with c['db'].transaction() as s:assert s.scalar(text('select count(*) from sp_v3.parking_sessions'))==1
+
+
+@pytest.mark.parametrize('source,allow_reuse,accepted',[
+    ('IMAGE_UPLOAD',True,True),('SIMULATED_IMAGE',True,True),
+    ('IMAGE_UPLOAD',False,False),('LIVE_CAMERA',True,False),('VIRTUAL_CAMERA',True,False),
+])
+def test_repeated_pixels_only_allowed_in_explicit_upload_demo(anpr_case,tmp_path,source,allow_reuse,accepted):
+    c=anpr_case;service=Anpr(c['ext'],tmp_path,allow_demo_image_reuse=allow_reuse)
+    image=b'LABELLED_IDENTICAL_IMAGE_BYTES'
+    first,_=service.start(c['actor'],uuid4(),c['aid'],source,image)
+    service.finish(first['recognition_id'],result(first))
+    assert c['event']('ARRIVAL_OFF',c['aid'])[0]=='ARRIVAL_OFF'
+    exit_id=uuid4();assert c['event']('ARRIVAL_ON',exit_id,reader='rfid-exit')[0]=='ARRIVAL_ACCEPTED'
+    if not accepted:
+        with pytest.raises(ExtensionError,match='IMAGE_ALREADY_USED_FOR_OTHER_ARRIVAL'):
+            service.start(c['actor'],uuid4(),exit_id,source,image)
+        return
+    second,_=service.start(c['actor'],uuid4(),exit_id,source,image)
+    assert second['image_sha256']==first['image_sha256'] and second['recognition_id']!=first['recognition_id']
+    assert service.finish(second['recognition_id'],result(second))['usable']
+    # File reuse never grants reuse of the ENTRY recognition ID at EXIT.
+    with pytest.raises(ExtensionError,match='RECOGNITION_NOT_CURRENT'):
+        service.authorize(c['actor'],uuid4(),exit_id,0,uuid4(),first['recognition_id'],'51A12345')
+    with c['db'].transaction() as s:assert s.scalar(text('select count(*) from sp_v3.gate_commands'))==0

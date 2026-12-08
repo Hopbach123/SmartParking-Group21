@@ -227,4 +227,14 @@ class GateRecovery:
             if not self.available(s): return {'enabled':False,'items':[]}
             rows=execute(s,"""select recovery_id,session_id,gate_id,state,outcome,reason,created_at,closed_at
                             from sp_v3_ext.gate_recoveries order by created_at desc limit 20""").mappings().all()
-            return {'enabled':True,'exit_enabled':self.exit_available(s),'items':[dict(row) for row in rows]}
+            # Advisory read model only. request()/claim() still authorize afresh.
+            entry_sessions=execute(s,"""select p.session_id,o.state as original_open_state,
+                            o.error_code as original_open_error,
+                            coalesce(o.state='CONFIRMED' and o.ack_at is not null,false) as open_acknowledged
+                            from sp_v3.parking_sessions p
+                            left join sp_v3.gate_devices g on g.gate_id='ENTRY' and g.owner_session_id=p.session_id
+                            left join sp_v3.gate_commands o on o.command_id=g.current_open_command_id
+                              and o.session_id=p.session_id and o.gate_id='ENTRY' and o.action='OPEN'
+                            where p.state='RECOVERY' and p.recovery_from_state='ENTRY_PENDING'""").mappings().all()
+            return {'enabled':True,'exit_enabled':self.exit_available(s),'items':[dict(row) for row in rows],
+                    'entry_sessions':[dict(row) for row in entry_sessions]}

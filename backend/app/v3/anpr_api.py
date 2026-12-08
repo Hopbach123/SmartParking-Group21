@@ -45,9 +45,9 @@ def install(app,db,transport,auth,ApiError,settings):
         url=urlsplit(config['worker_url'])
         if url.scheme!='http' or url.hostname!='127.0.0.1' or url.username or url.password or not url.port:
             raise ValueError('ANPR worker requires explicit loopback URL')
-    service=Anpr(transport.extension,config['storage_root']) if config else None
     slots=asyncio.Semaphore(2)
     allow_demo=bool(config and config.get('allow_demo_images') and settings.get('mode')=='SIMULATION' and settings.get('environment')=='test')
+    service=Anpr(transport.extension,config['storage_root'],allow_demo_image_reuse=allow_demo) if config else None
 
     def enabled():
         if not service:raise ApiError(503,'ANPR_NOT_CONFIGURED')

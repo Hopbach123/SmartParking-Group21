@@ -3,6 +3,7 @@ import React,{useEffect,useRef,useState} from 'react';
 export function GateRecoveryPanel({session,online,busy,action,api,confirmedPlate,reason,onMessage,requestId}) {
  const [parked,setParked]=useState(false),[open,setOpen]=useState(false),[status,setStatus]=useState(null);
  const [enabled,setEnabled]=useState(false),[loadError,setLoadError]=useState(''),[attempt,setAttempt]=useState(0);
+ const [entryCheck,setEntryCheck]=useState(null);
  const apiRef=useRef(api);apiRef.current=api;
  useEffect(()=>{
   let cancelled=false,timer;
@@ -11,12 +12,14 @@ export function GateRecoveryPanel({session,online,busy,action,api,confirmedPlate
     const data=await apiRef.current('/recovery/requests');
     if(cancelled)return;setEnabled(data.enabled);setLoadError('');
     setStatus(data.items.find(row=>row.session_id===session.session_id)||null);
-   }catch{if(!cancelled){setEnabled(false);setLoadError('Chưa kết nối được chức năng phục hồi. Kiểm tra backend và migration mới.')}}
+    setEntryCheck(data.entry_sessions?.find(row=>row.session_id===session.session_id)||null);
+   }catch{if(!cancelled){setEnabled(false);setEntryCheck(null);setLoadError('Chưa kết nối được chức năng phục hồi. Kiểm tra backend và migration mới.')}}
    if(!cancelled)timer=setTimeout(refresh,2000);
   }
   refresh();return()=>{cancelled=true;clearTimeout(timer)};
  },[session.session_id]);
  const pending=['WAITING_SENSOR','READY','ATTEMPTED','CLOSED'].includes(status?.state);
+ const openAcknowledged=entryCheck?.open_acknowledged===true;
  const messages={
   WAITING_SENSOR:'Đang chờ ESP32 đọc lại presence và safety của ENTRY.',
   READY:'Thiết bị xác nhận CLEAR; backend đang kiểm tra quyền phát CLOSE.',
@@ -32,9 +35,12 @@ export function GateRecoveryPanel({session,online,busy,action,api,confirmedPlate
   <p>ADMIN kiểm tra trực tiếp xe và thanh chắn. ESP32 sẽ đọc lại vùng cổng; BLOCKED hoặc UNKNOWN đều không được đóng. Chỉ ACK đóng hợp lệ mới cho phép phục hồi.</p>
   {loadError&&<p role="status">{loadError}</p>}
   {status&&<p role="status" data-testid="recovery-result">{messages[status.state]||status.state}</p>}
-  <label className="recovery-confirm"><input type="checkbox" checked={parked} onChange={e=>setParked(e.target.checked)}/>Đã kiểm tra đúng xe đang đỗ tại {session.slot_id}</label>
-  <label className="recovery-confirm"><input type="checkbox" checked={open} onChange={e=>setOpen(e.target.checked)}/>Đã kiểm tra thanh chắn ENTRY và vùng đóng không còn xe hoặc người</label>
-  <button className="primary" disabled={!enabled||!online||busy||pending||!parked||!open||confirmedPlate.trim().length<5||!reason.trim()} onClick={()=>action(async()=>{
+  {!openAcknowledged&&<p className="rfid-help" role="status" data-testid="entry-recovery-blocked">{entryCheck
+   ?'Chưa có ACK mở ENTRY hợp lệ. Nhánh này chỉ phục hồi xe đã vào và đang đỗ; chưa hỗ trợ hủy lượt xe còn ngoài. Không xác nhận xe đang đỗ nếu xe chưa vào.'
+   :'Đang kiểm tra ACK mở ENTRY từ backend. Chưa cho phép yêu cầu phục hồi.'}</p>}
+  <label className="recovery-confirm"><input type="checkbox" disabled={!online||!openAcknowledged||busy||pending} checked={parked} onChange={e=>setParked(e.target.checked)}/>Đã kiểm tra đúng xe đang đỗ tại {session.slot_id}</label>
+  <label className="recovery-confirm"><input type="checkbox" disabled={!online||!openAcknowledged||busy||pending} checked={open} onChange={e=>setOpen(e.target.checked)}/>Đã kiểm tra thanh chắn ENTRY và vùng đóng không còn xe hoặc người</label>
+  <button className="primary" disabled={!enabled||!openAcknowledged||!online||busy||pending||!parked||!open||confirmedPlate.trim().length<5||!reason.trim()} onClick={()=>action(async()=>{
    const payload={session_id:session.session_id,expected_revision:session.revision,confirmed_plate:confirmedPlate.trim(),reason:reason.trim(),vehicle_parked_confirmed:parked,barrier_inspected:open};
    const result=await api('/recovery/requests',{method:'POST',body:JSON.stringify({...payload,request_id:requestId(['gate-recovery',payload,attempt])})});
    setStatus({...result,session_id:session.session_id});setAttempt(n=>n+1);setParked(false);setOpen(false);

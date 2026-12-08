@@ -16,7 +16,7 @@ async function login(role){
 }
 async function recognize(panel,expected){
  const response=page.waitForResponse(r=>r.url().endsWith('/api/v3-ext/anpr/v1/preview'));
- await panel.getByRole('button',{name:'Thử OCR ảnh',exact:true}).click();
+ await panel.getByRole('button',{name:'Đọc biển số',exact:true}).click();
  const r=await response;assert.equal(r.status(),200);const data=await r.json();
  assert.equal(data.plate_normalized,expected);assert.equal(data.workflow_eligible,false);
  assert.equal(data.recognition_status,expected?'READY':'REJECTED');
@@ -27,23 +27,37 @@ async function recognize(panel,expected){
  browser=await chromium.launch({channel:'msedge',headless:true});context=await browser.newContext({viewport:{width:1440,height:1000}});page=await context.newPage();page.setDefaultTimeout(20000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('request',r=>{if(!r.url().includes('/anpr/v1/preview'))return;const d=r.postDataJSON();requests.push({keys:Object.keys(d),source:d.image_source,image_sha256:crypto.createHash('sha256').update(Buffer.from(d.image_base64,'base64')).digest('hex')});assert(!('plate' in d)&&!('ground_truth' in d))});
- await login('ADMIN');const panel=page.getByTestId('anpr-ENTRY');await panel.locator('summary').click();
- await panel.getByText('OCR sẵn sàng',{exact:true}).waitFor();
+ await login('ADMIN');const panel=page.getByTestId('anpr-ENTRY');await panel.locator(':scope > summary').click();
+ await panel.getByText('Nhận diện sẵn sàng',{exact:true}).waitFor();
+ await test('ADMIN-UPLOAD-REAL-CAR-WITHOUT-CAMERA',async()=>{
+  assert(!(await panel.getByRole('button',{name:'Quét biển số',exact:true}).isVisible()));
+  await panel.getByLabel('Ảnh biển số (PNG hoặc JPEG)',{exact:true}).setInputFiles('C:/SmartParking-ANPR/benchmarks/20261207-smoke-r01/clear-0.png');
+  await panel.locator('.uploaded-file-name').getByText('clear-0.png',{exact:true}).waitFor();
+  const data=await recognize(panel,'51A12345',true);assert.equal(data.image_source,'IMAGE_UPLOAD');assert(data.ocr_confidence>=.8);
+ });
+ await test('ADMIN-UPLOAD-REAL-TWO-LINE',async()=>{
+  const cases=JSON.parse(fs.readFileSync('C:/SmartParking-ANPR/benchmarks/20261207-smoke-r01/results.json')).results;
+  const expected=cases.find(c=>c.case==='clear-1').expected;
+  await panel.getByLabel('Ảnh biển số (PNG hoặc JPEG)',{exact:true}).setInputFiles('C:/SmartParking-ANPR/benchmarks/20261207-smoke-r01/clear-1.png');
+  await panel.locator('.uploaded-file-name').getByText('clear-1.png',{exact:true}).waitFor();
+  const data=await recognize(panel,expected,true);assert.equal(data.image_source,'IMAGE_UPLOAD');
+ });
+ await panel.getByLabel('Cách nhập biển số').selectOption('SAMPLE');
  await test('ADMIN-REAL-OCR-CAR',async()=>{
-  await panel.getByLabel('Biển số tạo ảnh',{exact:true}).fill('30F67890');await panel.getByRole('button',{name:'Tạo ảnh biển số',exact:true}).click();const data=await recognize(panel,'30F67890');assert(data.ocr_confidence>=.8&&data.processing_time_ms>0);
+  await panel.getByLabel('Biển số tạo ảnh',{exact:true}).fill('30F67890');await panel.getByRole('button',{name:'Tạo ảnh mẫu',exact:true}).click();const data=await recognize(panel,'30F67890');assert(data.ocr_confidence>=.8&&data.processing_time_ms>0);
  });
  await test('ADMIN-REAL-OCR-TWO-LINE',async()=>{
-  await panel.getByLabel('Biển số tạo ảnh',{exact:true}).fill('60B223456');await panel.getByLabel('Bố cục',{exact:true}).selectOption('MOTORCYCLE');await panel.getByRole('button',{name:'Tạo ảnh biển số',exact:true}).click();await recognize(panel,'60B223456');
+  await panel.getByLabel('Biển số tạo ảnh',{exact:true}).fill('60B223456');await panel.locator('.anpr-settings > summary').click();await panel.getByLabel('Bố cục',{exact:true}).selectOption('MOTORCYCLE');await page.keyboard.press('Escape');await panel.getByRole('button',{name:'Tạo ảnh mẫu',exact:true}).click();await recognize(panel,'60B223456');
  });
  await test('ADMIN-UPLOAD-REJECT-BLANK',async()=>{
-  await panel.locator('input[type=file]').setInputFiles('C:/SmartParking-ANPR/benchmarks/20261207-smoke-r01/no-plate.png');const data=await recognize(panel,null);assert.equal(data.image_source,'IMAGE_UPLOAD');
+  await panel.getByLabel('Cách nhập biển số').selectOption('UPLOAD');await panel.locator('input[type=file]').setInputFiles('C:/SmartParking-ANPR/benchmarks/20261207-smoke-r01/no-plate.png');await panel.locator('.uploaded-file-name').getByText('no-plate.png',{exact:true}).waitFor();const data=await recognize(panel,null);assert.equal(data.image_source,'IMAGE_UPLOAD');
  });
  await test('ANPR-RESPONSIVE-KEYBOARD',async()=>{
-  for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:1000});await page.waitForTimeout(150);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+width);await page.screenshot({path:path.join(out,'width-'+width+'.png'),fullPage:true,mask:[page.locator('.claim-qr')]})}
-  await panel.getByLabel('Biển số tạo ảnh',{exact:true}).focus();await page.keyboard.press('Tab');assert(await panel.getByLabel('Bố cục',{exact:true}).evaluate(e=>e===document.activeElement));
+  for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:1000});await panel.locator('.anpr-settings > summary').click();await page.waitForTimeout(150);const menu=await panel.locator('.anpr-settings-menu').boundingBox();assert(menu.x>=0&&menu.x+menu.width<=width+1,'Settings clipped at '+width);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+width);await page.screenshot({path:path.join(out,'width-'+width+'.png'),fullPage:true,mask:[page.locator('.claim-qr')]});await page.keyboard.press('Escape')}
+  await panel.getByLabel('Cách nhập biển số').focus();await page.keyboard.press('Tab');const toggle=panel.locator('.anpr-settings > summary');assert(await toggle.evaluate(e=>e===document.activeElement));await page.keyboard.press('Enter');assert(await panel.getByLabel('Tự hiệu chỉnh xoay / lật').isVisible());await page.keyboard.press('Escape');assert(await toggle.evaluate(e=>e===document.activeElement));
  });
  await test('OPERATOR-REAL-OCR',async()=>{
-  await context.close();context=await browser.newContext({viewport:{width:1440,height:1000}});page=await context.newPage();await login('OPERATOR');const p=page.getByTestId('anpr-EXIT');await p.locator('summary').click();await p.getByText('OCR sẵn sàng',{exact:true}).waitFor();await p.getByLabel('Biển số tạo ảnh',{exact:true}).fill('43C24680');await p.getByRole('button',{name:'Tạo ảnh biển số',exact:true}).click();await recognize(p,'43C24680');
+  await context.close();context=await browser.newContext({viewport:{width:1440,height:1000}});page=await context.newPage();await login('OPERATOR');const p=page.getByTestId('anpr-EXIT');await p.locator(':scope > summary').click();await p.getByText('Nhận diện sẵn sàng',{exact:true}).waitFor();await p.getByLabel('Ảnh biển số (PNG hoặc JPEG)',{exact:true}).setInputFiles('C:/SmartParking-ANPR/benchmarks/20261207-smoke-r01/clear-0.png');await p.locator('.uploaded-file-name').getByText('clear-0.png',{exact:true}).waitFor();await recognize(p,'51A12345',true);
  });
  assert.deepEqual(sql(),before,'Image-only UI tests must preserve parking/card/gate/command business state');assert.deepEqual(errors,[]);
  }catch(e){process.exitCode=1;errors.push(e.message)}finally{

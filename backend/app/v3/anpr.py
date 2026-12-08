@@ -12,9 +12,10 @@ from .models import Device,RuntimeState,GateDevice,AuditLog,IdempotencyRecord
 from .repository import Repository,Result,fingerprint,canonical_plate
 
 class Anpr:
-    def __init__(self,extension,storage_root):
+    def __init__(self,extension,storage_root,*,allow_demo_image_reuse=False):
         self.extension=extension
         self.db=extension.db
+        self.allow_demo_image_reuse=allow_demo_image_reuse is True
         self.images=Path(storage_root).resolve()/'images'
         self.images.mkdir(parents=True,exist_ok=True)
 
@@ -35,7 +36,11 @@ class Anpr:
             if not a or a['state'] not in ('WAITING_CREDENTIAL','READY_FOR_REVIEW') or not a['present'] or a['expires_at']<=now:
                 raise ExtensionError('ARRIVAL_NOT_CURRENT')
             if expected_context is not None and a['context']!=expected_context:raise ExtensionError('ARRIVAL_NOT_CURRENT')
-            if one(s,"select 1 from sp_v3_ext.anpr_recognitions where image_sha256=:sha and arrival_id<>:aid and state in ('READY','CONSUMED')",sha=sha,aid=aid):
+            # Reusing pixels in an explicitly enabled upload demo still creates
+            # a fresh arrival-bound job. Recognition IDs/context/expiry and RFID
+            # identity are never reused. Camera captures retain the replay guard.
+            demo_reuse=self.allow_demo_image_reuse and source in ('IMAGE_UPLOAD','SIMULATED_IMAGE')
+            if not demo_reuse and one(s,"select 1 from sp_v3_ext.anpr_recognitions where image_sha256=:sha and arrival_id<>:aid and state in ('READY','CONSUMED')",sha=sha,aid=aid):
                 raise ExtensionError('IMAGE_ALREADY_USED_FOR_OTHER_ARRIVAL')
             rid=uuid4()
             execute(s,"""insert into sp_v3_ext.anpr_recognitions

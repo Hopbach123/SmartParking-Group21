@@ -18,7 +18,7 @@ from tests_v3.test_postgres import card, new_session
 
 
 @pytest.fixture
-def recovery_case():
+def recovery_case(request):
     config=os.getenv('SPV3_RECOVERY_OWNER_FILE')
     if not config:pytest.skip('Explicit isolated PostgreSQL owner fixture not configured')
     owner_secret=json.loads(Path(config).read_text(encoding='utf-8-sig'))
@@ -47,12 +47,18 @@ def recovery_case():
         cmd=GateCommand(command_id=opened,session_id=sid,gate_id='ENTRY',action='OPEN',state='PENDING',dispatch_state='READY',
             run_id=r.run_id,mode_epoch=d.mode_epoch,boot_id=d.boot_id,connection_id=d.connection_id,request_hash='a'*64,
             created_at=now-timedelta(seconds=40),deadline_at=now-timedelta(seconds=35))
-        s.add(cmd);s.flush();cmd.state='CONFIRMED';cmd.dispatch_state='ACKED';cmd.ack_at=now-timedelta(seconds=39);cmd.terminal_at=cmd.ack_at;s.flush()
-        event=uuid4();s.add(DeviceEvent(event_id=event,device_id='esp32-01',boot_id=d.boot_id,connection_id=d.connection_id,
-            seq=1,topic='FIXTURE_ONLY_OPEN_ACK',payload_hash='b'*64,received_at=cmd.ack_at,outcome='ACCEPTED'));s.flush()
-        s.add(SessionEvidence(event_id=event,session_id=sid,command_id=opened,gate_id='ENTRY',kind='OPEN_ACK',run_id=r.run_id,mode_epoch=d.mode_epoch,received_at=cmd.ack_at));s.flush()
-        session.state='RECOVERY';session.recovery_from_state='ENTRY_PENDING';session.recovery_reason='SESSION_EVIDENCE_TIMEOUT';session.updated_at=now
-        g.state='OPEN';g.confirmed=True;p=s.get(ParkingSlot,'P01');p.occupancy='OCCUPIED'
+        s.add(cmd);s.flush()
+        timed_out=getattr(request,'param',None)=='TIMEOUT'
+        cmd.state='TIMEOUT' if timed_out else 'CONFIRMED';cmd.dispatch_state='AMBIGUOUS' if timed_out else 'ACKED'
+        cmd.ack_at=None if timed_out else now-timedelta(seconds=39);cmd.terminal_at=now-timedelta(seconds=35) if timed_out else cmd.ack_at
+        cmd.error_code='ACK_TIMEOUT' if timed_out else None;s.flush()
+        if not timed_out:
+            event=uuid4();s.add(DeviceEvent(event_id=event,device_id='esp32-01',boot_id=d.boot_id,connection_id=d.connection_id,
+                seq=1,topic='FIXTURE_ONLY_OPEN_ACK',payload_hash='b'*64,received_at=cmd.ack_at,outcome='ACCEPTED'));s.flush()
+            s.add(SessionEvidence(event_id=event,session_id=sid,command_id=opened,gate_id='ENTRY',kind='OPEN_ACK',run_id=r.run_id,mode_epoch=d.mode_epoch,received_at=cmd.ack_at));s.flush()
+        session.state='RECOVERY';session.recovery_from_state='ENTRY_PENDING';session.recovery_reason='ACK_TIMEOUT' if timed_out else 'SESSION_EVIDENCE_TIMEOUT';session.updated_at=now
+        g.state='UNKNOWN' if timed_out else 'OPEN';g.confirmed=not timed_out;g.trusted=not timed_out
+        p=s.get(ParkingSlot,'P01');p.occupancy='EMPTY' if timed_out else 'OCCUPIED'
     service=GateRecovery(Extension(app))
     try:yield owner,app,service,admin,operator,sid
     finally:app.dispose();owner.dispose()  # Preserve dedicated disposable fixture DB, never drop live data.
@@ -92,6 +98,28 @@ def test_review_close_ack_resumes_without_fake_rc2_passage(recovery_case):
         assert s.scalar(text('select count(*) from sp_v3.session_evidence'))==1
         assert s.scalar(text('select count(*) from sp_v3.gate_commands'))==1  # Original OPEN only; separate recovery ledger.
         assert s.scalar(text("select state from sp_v3_ext.gate_recoveries"))=='RESUMED'
+
+
+@pytest.mark.parametrize('recovery_case',['TIMEOUT'],indirect=True)
+def test_missing_open_ack_is_explained_without_authorizing_parked_recovery(recovery_case):
+    _,app,service,_,_,sid=recovery_case
+    checks=service.view()['entry_sessions']
+    assert len(checks)==1 and checks[0]['session_id']==sid
+    assert checks[0]['original_open_state']=='TIMEOUT' and checks[0]['original_open_error']=='ACK_TIMEOUT'
+    assert checks[0]['open_acknowledged'] is False
+    with pytest.raises(ExtensionError,match='RECOVERY_OWNER_MISMATCH'):
+        request(recovery_case)
+    with app.transaction() as s:
+        assert s.get(ParkingSession,sid).state=='RECOVERY'
+        assert s.get(GateDevice,'ENTRY').owner_session_id==sid
+        assert s.scalar(text('select count(*) from sp_v3_ext.gate_recoveries'))==0
+        assert s.scalar(text('select count(*) from sp_v3.session_evidence'))==0
+
+
+def test_read_model_identifies_original_open_ack_without_starting_recovery(recovery_case):
+    service=recovery_case[2]
+    assert service.view()['entry_sessions'][0]['open_acknowledged'] is True
+    assert service.view()['items']==[]
 
 
 @pytest.mark.parametrize('field,value',[('safety','BLOCKED'),('safety','UNKNOWN'),('presence','ACTIVE'),('presence','UNKNOWN')])

@@ -50,6 +50,8 @@ Arrival, passage và cảm biến ô là các bằng chứng riêng. Khi đỗ t
 
 Chỉ áp dụng khi ENTRY đã có OPEN ACK, phiên RECOVERY từ ENTRY_PENDING và đúng xe đang đỗ trong ô được giữ. Đây là extension đã được chủ dự án duyệt, không phải tự bỏ qua timeout RC2.
 
+Nếu OPEN thiếu ACK, app khóa nhánh phục hồi xe đang đỗ và giải thích bằng chứng còn thiếu. Xe vẫn ngoài cổng không thuộc nhánh này; không bật cảm biến ô để giả xác nhận xe đã vào. **Ghi nhận và giữ phiên** chỉ lưu ghi chú xác minh, vẫn giữ cổng, ô và thẻ; thao tác này không phục hồi hoặc hủy phiên.
+
 1. Đăng nhập ADMIN. Mở **Điều chỉnh ô và phục hồi phiên**, chọn đúng phiên RECOVERY.
 2. Kiểm tra trực tiếp đúng xe, biển số và ô. Trong Wokwi, công tắc ô tương ứng phải phản ánh xe thực sự đang đỗ; chờ telemetry fresh/trusted.
 3. Kiểm tra vùng thanh chắn. Đưa presence/safety của ENTRY về phải/CLEAR chỉ khi vùng đó thực sự trống. BLOCKED hoặc UNKNOWN đều không đủ điều kiện đóng.
@@ -71,7 +73,7 @@ Nếu chưa biết xe ở đâu, giữ phiên để kiểm tra. BLOCKED, UNKNOWN
 
 ## Đăng ký kho thẻ
 
-1. Đăng nhập ADMIN, mở phần Kho thẻ luân chuyển rồi Đăng ký thẻ từ đầu đọc.
+1. Đăng nhập ADMIN, chọn **Thẻ & QR** ở menu → **Kho thẻ luân chuyển** → **Đăng ký thẻ từ đầu đọc**.
 2. Giữ ARRIVAL của đầu đọc ở phải/OFF. Nhập nhãn và chọn đúng RFID ENTRY hoặc RFID EXIT.
 3. Bấm Chờ quẹt thẻ. Đợi app báo đầu đọc đã xác nhận sẵn sàng.
 4. Trong Wokwi bấm đúng reader, chọn một thẻ có sẵn và TAP.
@@ -174,7 +176,7 @@ Ví dụ biển số `DEMO601`. Giả sử app cấp P01; luôn làm theo ô app
 
 Thực hiện bước qua thanh chắn liên tục trong 30 giây sau OPEN ACK. Có thể nói phần giải thích chi tiết sau khi cổng đã đóng để tránh thao tác demo quá hạn.
 
-Trên app, nhập biển số và bấm xác nhận trong phần **Tiếp nhận và trả xe → Cổng vào · ENTRY**. Nút **Đến xác minh RFID** ở sơ đồ cổng chỉ đưa tới phần này. Trước khi bấm cho vào, đọc sẵn bước passage: sau khi cổng mở, gạt presence trái, giữ khoảng 1–2 giây để biểu diễn xe qua, rồi gạt phải; safety giữ phải nếu không có vật cản. ARRIVAL và bốn công tắc ô đỗ không thay thế presence.
+Trên **Tổng quan**, sơ đồ hiển thị bốn ô và khung **Tiếp nhận và trả xe** chứa hai cổng ENTRY/EXIT. Tiến trình icon tại mỗi cổng là **Xe đến → Quẹt thẻ → Xác nhận → Qua cổng**. Nhập hoặc nhận diện biển số rồi xác nhận tại chính cổng đó. Sau khi cổng mở, gạt presence trái, giữ khoảng 1–2 giây để biểu diễn xe qua, rồi gạt phải; safety giữ phải nếu không có vật cản. ARRIVAL và bốn công tắc ô đỗ không thay thế presence. Mở **Chi tiết cổng** khi cần hướng dẫn; bấm một ô đỗ để xem telemetry và phiên đang giữ.
 
 ### Xe B dùng Green Card vào
 
@@ -217,7 +219,7 @@ Sau khi thu hồi Blue, có thể nhận một xe mới với biển số khác,
 
 Luồng này dành cho thẻ cá nhân gắn biển số. Nó không phải bước bắt buộc của kho thẻ luân chuyển.
 
-1. ADMIN mở Thẻ cá nhân và mã QR. Dùng một thẻ mô phỏng chưa được đăng ký vào kho hoặc liên kết với thẻ khác.
+1. ADMIN chọn **Thẻ & QR** → **Thẻ cá nhân và mã QR**. Dùng một thẻ mô phỏng chưa được đăng ký vào kho hoặc liên kết với thẻ khác.
 2. Nhập nhãn, biển số và địa chỉ app mà điện thoại thực sự truy cập được, bấm Tạo QR nhận thẻ. Địa chỉ 127.0.0.1 của máy tính không dùng để điện thoại truy cập máy tính.
 3. Điện thoại quét QR, bấm Xác nhận nhận thẻ. App hiện CLAIMED; lúc này chưa được mở cổng.
 4. Giữ ARRIVAL của đầu đọc ở OFF, chọn reader, bấm Chờ quẹt thẻ. Đợi đầu đọc xác nhận sẵn sàng.
@@ -250,15 +252,19 @@ Không kéo dài ca safety trong phần demo chính nếu muốn tiếp tục lu
 
 Khởi động worker theo README hoặc thêm `--anpr-config C:/SmartParking-ANPR/worker.secret.json --frontend` vào launcher. Các tài khoản ADMIN/OPERATOR hiện có tiếp tục sử dụng; không sinh tài khoản mới khi `--resume` cùng run.
 
-1. Mở **Nhận diện biển số · ENTRY** trong khu Tiếp nhận và trả xe. Có thể thử ảnh trước khi có xe chờ: nhập biển số như `51A12345`, chọn một dòng/hai dòng, bấm **Tạo ảnh biển số** → **Thử OCR ảnh**. Kết quả này chỉ xem thử, chưa đủ để xác nhận xe.
-2. Wokwi bật ENTRY ARRIVAL. Tạo hoặc tải ảnh mới tại đúng panel ENTRY rồi bấm **Nhận diện cho lượt xe**. OCR đọc pixel ảnh; chuỗi nhập để tạo ảnh không được gửi làm đáp án.
-3. TAP thẻ tại reader ENTRY. Có thể quẹt trước OCR hoặc sau OCR, miễn cả hai còn hiệu lực cho đúng lượt chờ. App điền kết quả OCR vào ô xác nhận. Kiểm tra và bấm **Cấp thẻ & cho vào**.
-4. Nếu sửa kết quả OCR, nhập lý do hiệu chỉnh. App gửi recognition ID cùng revision, thẻ RFID và biển số đã xác nhận. Đọc sai/timeout/hết hạn thì nhận diện lại hoặc chọn **Nhập biển số thủ công**; không tự mở cổng.
+1. Demo hiện tại dùng **ảnh tải lên**, không cần camera: tại **Tổng quan → Nhận diện biển số**, bấm **Chọn ảnh biển số → Đọc biển số**. Bộ nhận diện đọc pixel ảnh và trả chuỗi biển số; không nhập sẵn đáp án cho bộ đọc. Khi chưa có xe chờ, kết quả chỉ là xem thử, chưa gắn với phiên.
+2. Wokwi bật ENTRY ARRIVAL rồi TAP thẻ tại reader ENTRY. Tại ENTRY, chọn ảnh cho lượt xe hiện tại và bấm **Đọc biển số**. Hệ thống xóa ảnh/kết quả cũ khi đổi lượt xe.
+3. App điền biển số đọc được vào ô xác nhận. Kiểm tra đúng xe/thẻ rồi bấm **Cấp thẻ & cho vào**. Có thể quét trước hoặc sau RFID, miễn cả hai còn hiệu lực cho đúng lượt chờ.
+4. Nếu sửa kết quả OCR, nhập lý do hiệu chỉnh. App gửi recognition ID cùng revision, thẻ RFID và biển số đã xác nhận. Đọc sai/timeout/hết hạn thì nhận diện lại hoặc chọn **Nhập thủ công** trong dropdown rồi điền ô xác nhận bên dưới; không tự mở cổng.
 5. Sau OPEN ACK, thực hiện presence trái → phải, safety CLEAR; đợi CLOSE ACK rồi bật đúng slot OCCUPIED để đạt ACTIVE như luồng thường.
-6. EXIT: đưa slot EMPTY, bật EXIT ARRIVAL, TAP cùng thẻ; chụp/tạo/tải **ảnh EXIT mới** và nhận diện tại panel EXIT. Không dùng lại recognition hay ảnh ENTRY. Biển số sai phải bị từ chối; không sửa OCR theo phiên một cách tự động.
+6. EXIT: đưa slot EMPTY, bật EXIT ARRIVAL, TAP cùng thẻ rồi chọn ảnh có **đúng biển số lúc vào** và bấm **Đọc biển số** tại EXIT. Demo upload cho phép dùng lại cùng file ảnh ENTRY; mỗi lượt vẫn tạo recognition mới, không dùng lại recognition ID cũ. Camera giữ kiểm tra ảnh lặp. Sai biển số hoặc quẹt thẻ không có phiên sẽ hiện popup; hệ thống giữ cổng, không tự sửa biển số cho khớp phiên.
 7. Hoàn tất passage/safety/CLOSE để đạt COMPLETED, rồi xác nhận đã thu hồi thẻ. OCR không thay thế bước trả thẻ.
 
-Mỗi ảnh hiện nhãn nguồn: ảnh mô phỏng, ảnh tải lên, camera thực hoặc camera ảo. Nút **Chụp camera cổng** chỉ bật khi nguồn camera đã được cấu hình cho gate đó. Tệp cấu hình riêng có thể khai báo `camera_sources.ENTRY` hoặc `EXIT` với `enabled`, `index` (0–9), `kind` (`LIVE_CAMERA`/`VIRTUAL_CAMERA`) và `roi` tùy chọn `[x,y,width,height]`. Chỉ bật sau khi xác định đúng camera được phép sử dụng, rồi khởi động lại worker. Ảnh upload không được gắn nhãn camera.
+Mỗi ảnh hiện nhãn nguồn: ảnh mô phỏng, ảnh tải lên, camera thực hoặc camera ảo. Tệp cấu hình riêng có thể khai báo `camera_sources.ENTRY` hoặc `EXIT` với `enabled`, `index` (0–9), `kind` (`LIVE_CAMERA`/`VIRTUAL_CAMERA`) và `roi` tùy chọn `[x,y,width,height]`. Chỉ bật sau khi xác định đúng camera được phép sử dụng, rồi khởi động lại worker. Ảnh upload không được gắn nhãn camera.
+
+Dropdown ở đầu khung nhận diện có ba lựa chọn: **Tải ảnh lên** (mặc định), **Nhập thủ công**, **Sinh ảnh mẫu**. Mỗi chế độ chỉ hiện công cụ tương ứng. Khi đổi chế độ hoặc lượt xe, ảnh và kết quả OCR cũ được xóa để tránh dùng nhầm. Trong **Sinh ảnh mẫu**, nhập chuỗi rồi bấm **Tạo ảnh mẫu → Đọc biển số**; nút xúc xắc đổi chuỗi ngẫu nhiên. Kết quả vẫn phải do OCR đọc từ pixel ảnh.
+
+Nút bánh răng ở góc phải gom hiệu chỉnh xoay/lật, bố cục ảnh mẫu một/hai dòng, camera và tải ảnh. Camera chưa cấu hình không ảnh hưởng demo upload. Ảnh tải lên chỉ được phép trong môi trường mô phỏng/test đã bật cấu hình tương ứng; không coi ảnh đó là bằng chứng xe thực sự có mặt tại cổng.
 
 Khi OCR không sẵn sàng, luồng nhập thủ công vẫn dùng được. READY của worker khác ONLINE/synchronized của ESP32. Nếu ESP32 offline, gate UNKNOWN, arrival hết hạn hoặc phiên RECOVERY, không nhận lượt mới để né giữ chỗ; xử lý theo mục phục hồi. Biển số đặc biệt ngoài định dạng OCR hiện hỗ trợ cần đối chiếu thủ công. Ảnh rõ, đã crop biển số cho kết quả ổn định hơn ảnh toàn cảnh.
 

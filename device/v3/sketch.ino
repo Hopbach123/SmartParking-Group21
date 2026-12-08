@@ -501,7 +501,12 @@ void handle(Packet &packet, bool clockRetried)
         return;
     }
     if (!synced || !clockTrusted || permanentFault || d.size() != 15 || !equal(d["run_id"], runId) || d["mode_epoch"].as<int>() != modeEpoch)
+    {
+        Serial.printf("COMMAND rejected reason=%s uptime_ms=%lu\n",
+                      !synced ? "NOT_SYNCHRONIZED" : !clockTrusted ? "UTC_UNTRUSTED" : permanentFault ? "DEVICE_FAULT" : d.size() != 15 ? "SCHEMA" : "RUN_EPOCH",
+                      (unsigned long)millis());
         return;
+    }
     int i = gateIndex(d["gate_id"].as<String>()), slot = slotIndex(d["slot_id"].as<String>());
     if (i < 0 || slot < 0 || topic != String(ROOT) + "/gates/" + GATES[i] + "/command")
         return;
@@ -511,6 +516,9 @@ void handle(Packet &packet, bool clockRetried)
     if (!open && !close)
         return;
     int64_t issued = utcMs(d["issued_at"]), expiry = utcMs(d["expires_at"]), now = nowMs();
+    Serial.printf("COMMAND received gate=%s command=%s action=%s age_ms=%lld ttl_ms=%lld\n",
+                  GATES[i], d["command_id"].as<const char *>(), open ? "OPEN" : "CLOSE",
+                  (long long)(now - issued), (long long)(expiry - issued));
     if (issued < 0 || expiry <= issued || expiry - issued > 5000 || now >= expiry || now < issued)
     {
         Serial.printf("COMMAND rejected gate=%s reason=UTC_WINDOW age_ms=%lld ttl_ms=%lld\n",
@@ -557,14 +565,26 @@ void handle(Packet &packet, bool clockRetried)
     }
     Gate &g = gates[i];
     if (open && (g.pose != "CLOSED" || g.moving || g.held))
+    {
+        Serial.printf("COMMAND rejected gate=%s reason=GATE_NOT_READY pose=%s moving=%d held=%d\n",
+                      GATES[i], g.pose.c_str(), (int)g.moving, (int)g.held);
         return;
+    }
     if (close && (g.pose != "OPEN" || g.moving || !safety[i].clear() || !presence[i].clear() || g.phase != 2 || !equal(d["slot_id"], g.slot) || !equal(d["session_id"], g.session) || !equal(d["clear_event_id"], g.clearId)))
+    {
+        Serial.printf("COMMAND rejected gate=%s reason=CLOSE_EVIDENCE_OR_SAFETY pose=%s phase=%d\n",
+                      GATES[i], g.pose.c_str(), g.phase);
         return;
+    }
     if (!mqttUp || networkFault || WiFi.status() != WL_CONNECTED)
+    {
+        Serial.printf("COMMAND rejected gate=%s reason=NETWORK_UNAVAILABLE\n", GATES[i]);
         return;
+    }
     seen[seenCount++] = {cid, digest};
     if (open && !safety[i].clear())
     {
+        Serial.printf("COMMAND rejected gate=%s reason=SAFETY_NOT_CLEAR\n", GATES[i]);
         ack(i, cid, d["session_id"].as<String>(), "ERROR", "SAFETY_NOT_CLEAR");
         return;
     }

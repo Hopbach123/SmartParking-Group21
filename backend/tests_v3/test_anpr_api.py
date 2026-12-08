@@ -96,6 +96,22 @@ def test_http_auth_source_and_payload_limits(api_case):
     assert not app.state.transport.commands
 
 
+def test_http_demo_upload_same_file_at_entry_and_exit_creates_fresh_jobs(api_case):
+    c,client,handler,app=api_case
+    async def recognize(request):return response(request)
+    handler[0]=recognize
+    upload=body();upload['image_source']='IMAGE_UPLOAD'
+    first=client.post(f'/api/v3-ext/anpr/v1/arrivals/{c["aid"]}/recognitions',json=upload)
+    assert first.status_code==202 and first.json()['usable']
+    c['event']('ARRIVAL_OFF',c['aid'])
+    exit_id=uuid4();assert c['event']('ARRIVAL_ON',exit_id,reader='rfid-exit')[0]=='ARRIVAL_ACCEPTED'
+    second=client.post(f'/api/v3-ext/anpr/v1/arrivals/{exit_id}/recognitions',json={**upload,'request_id':str(uuid4())})
+    assert second.status_code==202 and second.json()['usable']
+    assert first.json()['image_sha256']==second.json()['image_sha256']
+    assert first.json()['recognition_id']!=second.json()['recognition_id']
+    assert not app.state.transport.commands
+
+
 def test_worker_offline_keeps_existing_manual_authorization(api_case):
     c,client,handler,app=api_case
     async def offline(request):raise httpx.ConnectError('Labelled worker offline fixture')

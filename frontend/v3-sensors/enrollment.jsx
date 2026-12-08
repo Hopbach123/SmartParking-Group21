@@ -4,6 +4,10 @@ import {gateWorkflow,selectEnrollment} from './rfid-workflow.mjs';
 import {LostCardExit,RFIDInventory,SessionExceptions,rfidError,stageLabels} from './rfid-operations.jsx';
 import {GatePassageGuide} from './passage-guide.jsx';
 import {ANPRPanel} from './anpr.jsx';
+import {ArrowRight,CheckCircle2,Clock3,Info,Ticket,WifiOff} from 'lucide-react';
+import {GateHeading,GateIllustration,GateSteps} from './operations-overview.jsx';
+import {PlateIdentityAlert} from './plate-alert.jsx';
+import {identityWarning,normalizePlate,plateIdentity} from './plate-identity.mjs';
 
 export function ClaimPage(){
  const [claim]=useState(()=>{const p=new URLSearchParams(location.hash.slice(7));history.replaceState(null,'',location.pathname);return {enrollment_id:p.get('id'),token:p.get('token')}});
@@ -13,7 +17,7 @@ export function ClaimPage(){
  }catch(e){setMessage(e.message)}finally{setBusy(false)}}}>Xác nhận nhận thẻ</button></section></main>;
 }
 
-export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onGateIntent}){
+export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,section='overview'}){
  const apiRef=useRef(api);apiRef.current=api;
  const [view,setView]=useState(null),[online,setOnline]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [notice,setNotice]=useState('');
@@ -24,6 +28,18 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
  const [recognitions,setRecognitions]=useState({}),[corrections,setCorrections]=useState({});
  const manualANPR=useRef(new Set());
  const anprFilled=useRef(new Map()),anprApplied=useRef(new Set());
+ const [identityIssue,setIdentityIssue]=useState(null),reportedIdentity=useRef(new Set());
+ function showIdentityIssue(issue,once=false){
+  if(once&&reportedIdentity.current.has(issue.key))return;
+  if(reportedIdentity.current.size>=200)reportedIdentity.current.clear();
+  reportedIdentity.current.add(issue.key);setIdentityIssue(issue);
+ }
+ useEffect(()=>{
+  if(!active){setIdentityIssue(null);reportedIdentity.current.clear();return}
+  if(!online||!parkingSync||parkingSnapshot?.connection?.synchronized!==true){setIdentityIssue(null);return}
+  const issue=identityWarning(view,parkingSnapshot,recognitions,now);
+  if(issue)showIdentityIssue(issue,true);
+ },[active,online,parkingSync,view,parkingSnapshot,recognitions,now]);
  useEffect(()=>{if(!active)return;let cancelled=false,ws,timer,attempt=0,lastMessage=0;
   async function connect(){if(cancelled)return;try{
    const ticket=await apiRef.current('/auth/ws-ticket',{method:'POST'});if(cancelled)return;
@@ -58,15 +74,13 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
  const synchronized=online&&parkingSync&&parkingSnapshot?.connection?.synchronized===true;
  const readerReady=synchronized&&enrollment?.reader_ready&&challengeSeconds>0;
  const reads=view?.events.filter(e=>e.outcome==='ENROLLMENT_READ'&&e.challenge_id===enrollment?.challenge_id)||[];
- return <section className="panel extension-panel" aria-busy={busy}><h2>Tiếp nhận và trả xe</h2><p>{synchronized?'Đã đồng bộ với thiết bị':'Đang đồng bộ. Thao tác tại cổng đang tạm khóa.'}</p>
+ return <section className={'panel extension-panel ops-console '+(section==='cards'?'inventory-console':'')} aria-busy={busy}>
+ <div className="ops-section-head"><div><span className="section-kicker">{section==='cards'?'CARD MANAGEMENT':'GATE CONTROL'}</span><h2>{section==='cards'?'Thẻ & QR':'Tiếp nhận và trả xe'}</h2></div><span className={'console-sync '+(synchronized?'ready':'')} title={synchronized?'Đã đồng bộ với thiết bị':'Đang đồng bộ. Thao tác tại cổng đang tạm khóa.'}>{synchronized?<CheckCircle2 size={16}/>:<WifiOff size={16}/>}<span>{synchronized?'Đồng bộ':'Chờ kết nối'}</span></span></div>
  {error&&<div className="form-error" role="alert">{error}</div>}
  {notice&&<p className="rfid-notice" role="status">{notice}</p>}
- <div className="arrival-grid">{['ENTRY','EXIT'].map(gate=>{
+ <div className="arrival-grid" hidden={section!=='overview'}>{['ENTRY','EXIT'].map(gate=>{
   const workflow=gateWorkflow(view,parkingSnapshot,gate),a=workflow.arrival;
-  const event=view?.events.find(e=>e.event_id===a?.selected_read_event_id);
-  const card=view?.pool_cards?.find(c=>c.card_id===event?.card_id);
-  const binding=view?.bindings.find(b=>b.card_id===event?.card_id);
-  const session=workflow.owner||view?.sessions?.find(s=>s.session_id===a?.session_id||s.card_id===event?.card_id);
+  const {event,card,binding,session,expected:expectedPlate}=plateIdentity(view,a,workflow.owner);
   const left=a?Math.max(0,Math.ceil((Date.parse(a.expires_at)-now)/1000)):0;
   const isEntry=gate==='ENTRY';
   const confirmedPlate=plates[a?.arrival_id]??'';
@@ -76,20 +90,22 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
   const cardReady=card?(isEntry?card.state==='AVAILABLE':card.state==='IN_USE'&&!!session):!!binding;
   const title=isEntry?'Cổng vào · ENTRY':'Cổng ra · EXIT';
   const heldRecovery=session?.state==='RECOVERY';
-  const arrivalLabel=heldRecovery?'Đã nhận diện — cần phục hồi phiên':({WAITING_CREDENTIAL:'Chờ quẹt thẻ',READY_FOR_REVIEW:'Chờ xác nhận',BOUND_TO_SESSION:'Đã xác nhận'}[a?.state]||'Không có xe chờ');
-  return <article id={'arrival-'+gate} tabIndex={-1} key={gate}><h3>{title}</h3>
-  <p className="rfid-arrival-state" aria-live="polite">{arrivalLabel}</p>
-  {event?.uid_fingerprint&&<p>{card?.label||(binding?'Thẻ cá nhân':'Thẻ chưa đăng ký')} · {event.uid_fingerprint}</p>}
+  const arrivalLabel=heldRecovery?'Đã nhận diện — cần phục hồi phiên':!synchronized?'Chờ dữ liệu cổng':({WAITING_CREDENTIAL:'Chờ quẹt thẻ',READY_FOR_REVIEW:'Chờ xác nhận',BOUND_TO_SESSION:'Đã xác nhận'}[a?.state]||'Không có xe chờ');
+  return <article className={'ops-gate '+(heldRecovery?'needs-recovery':'')} id={'arrival-'+gate} tabIndex={-1} key={gate} aria-label={title}>
+  <GateHeading gateId={gate} gate={parkingSnapshot?.gates?.find(g=>g.gate_id===gate)} synchronized={synchronized}/>
+  <GateIllustration gateId={gate} gate={parkingSnapshot?.gates?.find(g=>g.gate_id===gate)} synchronized={synchronized}/>
+  <GateSteps arrival={a} session={session} synchronized={synchronized}/>
+  <div className="gate-current-state"><span className="rfid-arrival-state" aria-live="polite">{arrivalLabel}</span>{a&&a.state!=='BOUND_TO_SESSION'&&<span className="arrival-countdown"><Clock3 size={12}/>{left}s</span>}</div>
+  {event?.uid_fingerprint&&<div className="identified-card"><Ticket size={15}/><strong>{card?.label||(binding?'Thẻ cá nhân':'Thẻ chưa đăng ký')}</strong>{session?.plate&&<span className="identified-plate">{session.plate}</span>}</div>}
   {a?.state==='READY_FOR_REVIEW'&&!event?.card_id&&<p role="status">Thẻ vừa đọc chưa có trong kho. Dùng thẻ đã đăng ký hoặc đăng ký lúc đầu đọc rảnh.</p>}
   {isEntry&&card?.state==='RETURN_PENDING'&&<p>{rfidError('CARD_RETURN_PENDING')}</p>}
   {isEntry&&card?.state==='IN_USE'&&<p>{rfidError('CARD_IN_USE')}</p>}
   {['BLOCKED','LOST'].includes(card?.state)&&<p>{rfidError('CARD_'+card.state)}</p>}
-  {workflow.hint&&<p role="status">{workflow.hint}</p>}
-  {session&&<p>{session.plate} · ô {session.slot_id} · {stageLabels[session.stage]||session.state}</p>}
-  {session&&['ENTRY_PENDING','EXIT_PENDING'].includes(session.state)&&session.stage!=='INSIDE_WAITING_SLOT'&&<p className="rfid-help">Sau khi cổng mở và ACK được chấp nhận, hoàn tất presence trái → phải và safety phải/CLEAR trong 30 giây. Còn vật cản thì giữ safety BLOCKED; quá hạn hệ thống giữ RECOVERY để xác minh.</p>}
+  {heldRecovery&&<p className="gate-blocking-message" role="status">Cần phục hồi phiên trước khi nhận lượt mới.</p>}
+  {session&&<div className="gate-session-meta"><span>{session.plate}</span><span className="slot-chip">{session.slot_id}</span><span>{stageLabels[session.stage]||session.state}</span></div>}
   <GatePassageGuide session={session} gate={parkingSnapshot?.gates?.find(g=>g.gate_id===gate)} intent={gateIntents[gate]} api={api} generatedAt={parkingSnapshot?.generated_at}/>
   {heldRecovery&&<p>ADMIN mở mục <a href="#session-exceptions">Điều chỉnh ô và phục hồi phiên</a> bên dưới để xử lý lượt này.</p>}
-  {!heldRecovery&&<ANPRPanel api={api} gate={gate} arrival={a?.state==='BOUND_TO_SESSION'?null:a} online={synchronized} comparisonPlate={!isEntry?session?.plate:null}
+  {!heldRecovery&&<ANPRPanel api={api} gate={gate} arrival={a?.state==='BOUND_TO_SESSION'?null:a} online={synchronized} comparisonPlate={expectedPlate}
    onStart={()=>{if(a){manualANPR.current.delete(a.arrival_id);setRecognitions(p=>({...p,[a.arrival_id]:{usable:false,recognition_status:'PROCESSING'}}))}}}
    onResult={value=>{
     if(!a||value.arrival_id!==a.arrival_id||manualANPR.current.has(a.arrival_id))return;
@@ -102,35 +118,40 @@ export function EnrollmentPanel({api,role,active,parkingSnapshot,parkingSync,onG
      });
     }
    }}
-   onManual={()=>{if(a){manualANPR.current.add(a.arrival_id);setRecognitions(p=>({...p,[a.arrival_id]:null}));setPlates(p=>({...p,[a.arrival_id]:''}))}}}
+   onManual={()=>{if(a){manualANPR.current.add(a.arrival_id);setRecognitions(p=>({...p,[a.arrival_id]:null}));setPlates(p=>({...p,[a.arrival_id]:''}));setCorrections(p=>({...p,[a.arrival_id]:''}))}}}
+   onModeChange={()=>{if(a){manualANPR.current.delete(a.arrival_id);anprFilled.current.delete(a.arrival_id);setRecognitions(p=>({...p,[a.arrival_id]:{usable:false,recognition_status:'AWAITING_IMAGE'}}));setPlates(p=>({...p,[a.arrival_id]:''}));setCorrections(p=>({...p,[a.arrival_id]:''}))}}}
   />}
   {a&&a.state!=='BOUND_TO_SESSION'&&!heldRecovery&&<form onSubmit={event=>{
    event.preventDefault();
+   const issue={kind:'PLATE_MISMATCH',gate,arrivalId:a.arrival_id,card:card?.label||(binding?'Thẻ cá nhân':'Thẻ vừa quẹt'),expected:expectedPlate,observed:confirmedPlate.trim(),source:'CONFIRMED',key:`${a.arrival_id}/confirm/${confirmedPlate}`};
+   if(expectedPlate&&normalizePlate(confirmedPlate)!==normalizePlate(expectedPlate)){showIdentityIssue(issue);return}
    action(async()=>{
     const payload={expected_revision:a.revision,selected_read_event_id:a.selected_read_event_id,confirmed_plate:confirmedPlate.trim()};
     const confirmation={...payload,...(recognition?{recognition_id:recognition.recognition_id,correction_reason:corrections[a.arrival_id]||''}:{})};
     const body={...confirmation,request_id:requestId([a.arrival_id,confirmation])};
-    const result=recognition?await apiRef.current('/anpr/arrivals/'+a.arrival_id+'/authorize',{method:'POST',body:JSON.stringify(body)}):await post('/arrivals/'+a.arrival_id+'/authorize',body);
+    let result;
+    try{result=recognition?await apiRef.current('/anpr/arrivals/'+a.arrival_id+'/authorize',{method:'POST',body:JSON.stringify(body)}):await post('/arrivals/'+a.arrival_id+'/authorize',body)}
+    catch(error){if(['CARD_OR_PLATE_MISMATCH','CREDENTIAL_MISMATCH'].includes(error.code||error.message))showIdentityIssue({...issue,expected:expectedPlate||'Không có phiên phù hợp'});throw error}
     setGateIntents(current=>({...current,[gate]:{command_id:result.command_id,session_id:result.session_id}}));
-    onGateIntent?.(gate,{command_id:result.command_id,session_id:result.session_id});
     setNotice(isEntry?`Đã giữ ô ${result.assigned_slot}. Chờ cổng vào mở rồi cho xe đi qua.`:'Đã xác nhận xe ra. Chờ cổng ra mở rồi cho xe đi qua.');
    });
   }}>
-   <p><small>Còn {left}s để xác nhận</small></p>
-   <label>{isEntry?'Biển số xe':'Biển số đã đối chiếu'}<input value={confirmedPlate} required minLength={5} maxLength={20} onChange={e=>setPlates(p=>({...p,[a.arrival_id]:e.target.value}))}/></label>
-   {recognition&&!recognitionValid&&<p role="status">Kết quả OCR chưa dùng được. Chờ kết quả, nhận diện lại hoặc chọn Nhập biển số thủ công.</p>}
+   <label>{isEntry?'Biển số xe':'Biển số đã đối chiếu'}<input value={confirmedPlate} readOnly={!recognitionValid&&!manualANPR.current.has(a.arrival_id)} placeholder={manualANPR.current.has(a.arrival_id)?'Nhập biển số xe':'Đọc ảnh hoặc chọn Nhập thủ công'} required minLength={5} maxLength={20} onChange={e=>setPlates(p=>({...p,[a.arrival_id]:e.target.value}))}/></label>
+   {recognition&&!recognitionValid&&!['AWAITING_IMAGE','IMAGE_CHANGED','PROCESSING'].includes(recognition.recognition_status)&&<p role="status">Kết quả OCR chưa dùng được. Đọc ảnh lại hoặc chọn Nhập thủ công.</p>}
    {correctionRequired&&<label>Lý do sửa biển số OCR<input value={corrections[a.arrival_id]||''} required minLength={3} maxLength={300} onChange={e=>setCorrections(p=>({...p,[a.arrival_id]:e.target.value}))}/></label>}
    <button className="primary" disabled={busy||!synchronized||!left||a.state!=='READY_FOR_REVIEW'||!cardReady||workflow.blocked||confirmedPlate.trim().length<5||!!recognition&&!recognitionValid||correctionRequired&&(corrections[a.arrival_id]||'').trim().length<3}>
     {busy?'Đang xử lý…':isEntry&&card?'Cấp thẻ & cho vào':isEntry?'Xác nhận xe vào':'Xác nhận xe ra'}
    </button>
   </form>}
   {!isEntry&&role==='ADMIN'&&a&&a.state!=='BOUND_TO_SESSION'&&<LostCardExit key={a.arrival_id} arrival={a} sessions={view.sessions} blocked={!synchronized||!left||workflow.blocked} busy={busy} action={action} post={post} requestId={requestId} onMessage={setNotice}/>}
+  <details className="gate-context-details"><summary><Info size={14}/><span>Chi tiết cổng</span></summary><p>{workflow.hint}</p><dl className="data-pairs"><dt>Đầu đọc</dt><dd>{isEntry?'rfid-entry':'rfid-exit'}</dd><dt>Dấu thẻ</dt><dd>{event?.uid_fingerprint||'Chưa đọc'}</dd><dt>Presence / safety</dt><dd>Chưa có trạng thái riêng trong RC2</dd></dl><p>Không suy CLEAR từ ACK. Sau OPEN ACK: presence trái → phải trong 30 giây; safety phải khi vùng chắn trống.</p></details>
   </article>;
  })}</div>
- {view?.departures.filter(d=>!d.invalidated_at).map(d=><p className="rfid-help" key={d.departure_id}>{d.slot_id} đã trống. Chỗ vẫn được giữ đến khi xe hoàn tất lượt ra.</p>)}
- <RFIDInventory view={view} role={role} online={synchronized} busy={busy} now={now} api={api} action={action} post={post} requestId={requestId} onMessage={setNotice}/>
- <SessionExceptions view={view} role={role} parkingSnapshot={parkingSnapshot} online={synchronized} busy={busy} action={action} post={post} api={api} requestId={requestId} onMessage={setNotice}/>
- {role==='ADMIN'&&<details className="enrollment-form"><summary>Thẻ cá nhân và mã QR</summary>
+ <PlateIdentityAlert issue={identityIssue} onDismiss={()=>setIdentityIssue(null)}/>
+ {section==='overview'&&view?.departures.filter(d=>!d.invalidated_at&&view.sessions.some(s=>s.session_id===d.session_id&&s.state!=='COMPLETED')).map(d=><div className="departure-note" key={d.departure_id}><ArrowRight size={14}/><span>{d.slot_id} đã trống · vẫn giữ phiên đến khi xe ra</span></div>)}
+ {section==='cards'?<RFIDInventory view={view} role={role} online={synchronized} busy={busy} now={now} api={api} action={action} post={post} requestId={requestId} onMessage={setNotice}/>:section==='overview'&&<RFIDInventory compact view={view} role={role} online={synchronized} busy={busy} now={now} api={api} action={action} post={post} requestId={requestId} onMessage={setNotice}/>}
+ {(section==='cards'||view?.sessions.some(s=>s.state==='RECOVERY'))&&<SessionExceptions view={view} role={role} parkingSnapshot={parkingSnapshot} online={synchronized} busy={busy} action={action} post={post} api={api} requestId={requestId} onMessage={setNotice}/>}
+ {section==='cards'&&role==='ADMIN'&&<details className="enrollment-form"><summary>Thẻ cá nhân và mã QR</summary>
   {!!view?.enrollments.length&&<label>Tiếp tục yêu cầu đã tạo<select value={enrollment?.enrollment_id||''} onChange={e=>{setSelectedEnrollmentId(e.target.value);setCreated(null);setQR('');setError('')}}>{view.enrollments.map(e=><option key={e.enrollment_id} value={e.enrollment_id}>{e.label} · {e.normalized_plate} · {e.state}</option>)}</select></label>}
   <p>Tạo QR mới chỉ khi cấp thẻ mới. Thẻ đã BOUND dùng lại để vào/ra; không liên kết lại cùng UID sang thẻ khác.</p>
   <label>Nhãn thẻ<input value={label} onChange={e=>setLabel(e.target.value)} maxLength={80}/></label><label>Biển số<input value={plate} onChange={e=>setPlate(e.target.value)}/></label>

@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {GateRecoveryPanel,ExitRecoveryPanel} from './gate-recovery.jsx';
+import {CreditCard,LockKeyhole} from 'lucide-react';
 
 const cardLabels = {
  AVAILABLE:'Khả dụng', IN_USE:'Đang sử dụng', RETURN_PENDING:'Chờ thu hồi',
@@ -41,7 +42,7 @@ const explanations = {
 };
 export const rfidError = code => explanations[code] || code;
 
-export function RFIDInventory({view, role, online, busy, now, api, post, action, requestId, onMessage}) {
+export function RFIDInventory({view, role, online, busy, now, api, post, action, requestId, onMessage, compact=false}) {
  const [query,setQuery]=useState('');
  const [label,setLabel]=useState('');
  const [reader,setReader]=useState('rfid-entry');
@@ -49,7 +50,7 @@ export function RFIDInventory({view, role, online, busy, now, api, post, action,
  const [reason,setReason]=useState('');
  const [history,setHistory]=useState(null);
  const cards=view?.pool_cards||[];
- const matched=cards.filter(card=>[card.label,card.plate,card.fingerprint].some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())));
+ const matched=cards.filter(card=>compact?card.state==='RETURN_PENDING':[card.label,card.plate,card.fingerprint].some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())));
  const intake=view?.pool_intakes?.find(row=>row.challenge_id===requested?.challenge_id);
  const age=Math.max(0,Math.ceil(((Date.parse(intake?.expires_at)||requested?.expiresAt||0)-now)/1000));
  const events=(view?.events||[]).filter(event=>event.challenge_id===intake?.challenge_id);
@@ -65,12 +66,13 @@ export function RFIDInventory({view, role, online, busy, now, api, post, action,
   setReason('');
  });
 
- return <section className="rfid-inventory" id="rfid-inventory" aria-labelledby="inventory-title">
+ if(compact&&!matched.length)return null;
+ return <section className={'rfid-inventory '+(compact?'return-tray':'')} id="rfid-inventory" aria-labelledby="inventory-title">
   <div className="rfid-section-head">
-   <div><h3 id="inventory-title">Kho thẻ luân chuyển</h3><p>{cards.filter(card=>card.state==='AVAILABLE').length} thẻ khả dụng · {cards.filter(card=>card.state==='RETURN_PENDING').length} chờ thu hồi</p></div>
-   <label>Tìm thẻ<input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Nhãn hoặc biển số" /></label>
+   <div><h3 id="inventory-title">{compact?'Thu hồi thẻ':'Kho thẻ luân chuyển'}</h3>{!compact&&<p>{cards.filter(card=>card.state==='AVAILABLE').length} khả dụng · {cards.filter(card=>card.state==='RETURN_PENDING').length} chờ thu hồi</p>}</div>
+   {!compact&&<label>Tìm thẻ<input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Nhãn hoặc biển số" /></label>}
   </div>
-  {admin&&<details>
+  {admin&&!compact&&<details>
    <summary>Đăng ký thẻ từ đầu đọc</summary>
    <form className="rfid-inline-form" onSubmit={event=>{
     event.preventDefault();
@@ -96,10 +98,10 @@ export function RFIDInventory({view, role, online, busy, now, api, post, action,
     })}>Đăng ký thẻ {reading.uid_fingerprint}</button>}
    </div>}
   </details>}
-  {admin&&cards.some(card=>['AVAILABLE','BLOCKED'].includes(card.state))&&<label className="rfid-reason">Lý do khóa, mở khóa hoặc báo mất<input value={reason} maxLength={300} onChange={event=>setReason(event.target.value)} placeholder="Nhập lý do trước khi đổi trạng thái" /></label>}
+  {admin&&!compact&&cards.some(card=>['AVAILABLE','BLOCKED'].includes(card.state))&&<details className="card-status-tools"><summary><LockKeyhole size={14}/>Khóa / báo mất thẻ</summary><label className="rfid-reason">Lý do khóa, mở khóa hoặc báo mất<input value={reason} maxLength={300} onChange={event=>setReason(event.target.value)} placeholder="Nhập lý do trước khi đổi trạng thái" /></label></details>}
   {!matched.length?<p>{query?'Không tìm thấy thẻ phù hợp.':'Kho chưa có thẻ luân chuyển.'}</p>:<ul className="rfid-card-list">
    {matched.map(card=><li key={card.card_id}>
-    <div><strong>{card.label}</strong><p>{card.fingerprint}{card.plate&&` · ${card.plate} · ${card.slot_id}`}</p></div>
+    <div className="inventory-card-name"><span className={'inventory-card-icon '+(card.label==='Green'?'green':'blue')}><CreditCard size={22}/></span><div><strong>{card.label}</strong><p>{card.plate||(!compact?card.fingerprint:'Đã hoàn tất lượt xe')}{card.plate&&` · ${card.slot_id}`}</p></div></div>
     <span className={`badge ${card.state==='AVAILABLE'?'ok':card.state==='IN_USE'?'info':'warn'}`}>{cardLabels[card.state]||card.state}</span>
     <div className="rfid-actions">
      {card.state==='RETURN_PENDING'&&<button className="primary" type="button" disabled={busy||!online} onClick={()=>applyCard(card,'RETURN')}>Xác nhận đã nhận thẻ</button>}
@@ -133,7 +135,10 @@ export function SessionExceptions({view, parkingSnapshot, role, online, busy, ac
  const submit=verb=>action(async()=>{
   const payload={action:verb,expected_revision:session.revision,confirmed_plate:plate.trim(),reason:reason.trim(),target_slot:verb==='MOVE_SLOT'?target:null};
   await post('/sessions/'+session.session_id+'/review',{...payload,request_id:requestId([session.session_id,payload])});
-  setReason('');setTarget('');onMessage('Đã lưu xác minh phiên.');
+  setReason('');setTarget('');onMessage(verb==='PRESERVE_HOLD'
+   ?'Đã lưu ghi nhận. Phiên vẫn cần phục hồi; cổng, ô và thẻ tiếp tục được giữ.'
+   :verb==='RESUME_ACTIVE'?'Đã xác nhận xe đang đỗ và khôi phục phiên ACTIVE.'
+   :'Đã cập nhật vị trí đỗ theo xác minh.');
  });
  if(!sessions.length)return null;
  return <details className="rfid-exceptions" id="session-exceptions">
@@ -148,7 +153,9 @@ export function SessionExceptions({view, parkingSnapshot, role, online, busy, ac
     <label>Lý do xác minh<input value={reason} onChange={event=>setReason(event.target.value)} maxLength={300}/></label>
    </>}
   </div>
-  {recovery&&<p>Trạng thái trước khi phục hồi {session.recovery_from_state} · {session.recovery_reason}</p>}
+  {recovery&&<p>Trạng thái trước khi phục hồi {session.recovery_from_state} · {session.recovery_reason==='ACK_TIMEOUT'
+   ?'Thiết bị chưa xác nhận lệnh trong hạn. Chưa đủ bằng chứng kết luận cổng đã mở hoặc đóng.'
+   :session.recovery_reason}</p>}
   {recovery&&session.recovery_from_state==='ENTRY_PENDING'&&role==='ADMIN'&&<GateRecoveryPanel key={session.session_id} session={session} online={online} busy={busy} action={action} api={api} confirmedPlate={plate} reason={reason} onMessage={onMessage} requestId={requestId}/>}
   {recovery&&session.recovery_from_state==='EXIT_PENDING'&&role==='ADMIN'&&<ExitRecoveryPanel key={session.session_id} session={session} online={online} busy={busy} action={action} api={api} confirmedPlate={plate} reason={reason} onMessage={onMessage} requestId={requestId}/>}
   {recovery?<div className="rfid-actions">

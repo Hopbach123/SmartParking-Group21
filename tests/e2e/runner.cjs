@@ -165,24 +165,31 @@ async function arrive(gateName,label) {
 }
 async function recognizePlate(panel,gateName,plate){
  const region=panel.getByTestId('anpr-'+gateName);
- if(!await region.evaluate(e=>e.open))await region.locator('summary').click();
- await region.getByText('OCR sẵn sàng',{exact:true}).waitFor();
+ if(!await region.evaluate(e=>e.open))await region.locator(':scope > summary').click();
+ await region.getByLabel('Cách nhập biển số').selectOption('SAMPLE');
+ await region.getByText('Nhận diện sẵn sàng',{exact:true}).waitFor();
  await region.getByLabel('Biển số tạo ảnh',{exact:true}).fill(plate);
- await region.getByLabel('Bố cục',{exact:true}).selectOption(plate.length===9?'MOTORCYCLE':'CAR');
- await region.getByRole('button',{name:'Tạo ảnh biển số',exact:true}).click();
+ await region.locator('.anpr-settings > summary').click();
+ await region.getByLabel('Bố cục',{exact:true}).selectOption(plate.length===9?'MOTORCYCLE':'CAR');await page.keyboard.press('Escape');
+ await region.getByRole('button',{name:'Tạo ảnh mẫu',exact:true}).click();
  const response=page.waitForResponse(r=>/\/anpr\/v1\/arrivals\/[^/]+\/recognitions$/.test(r.url()));
- await region.getByRole('button',{name:'Nhận diện cho lượt xe',exact:true}).click();
+ await region.getByRole('button',{name:'Đọc biển số',exact:true}).click();
  const r=await response;assert.equal(r.status(),202);const value=await r.json();
  assert.equal(value.plate_normalized,plate);assert.equal(value.usable,true);assert.equal(value.image_source,'SIMULATED_IMAGE');
  assert.equal(await panel.locator(':scope > form').getByLabel(gateName==='ENTRY'?'Biển số xe':'Biển số đã đối chiếu',{exact:true}).inputValue(),plate,'Plate must be filled from real OCR');
  log('ACTUAL_OCR_BOUND_TO_ARRIVAL',{recognition_id:value.recognition_id,arrival_id:value.arrival_id,image_sha256:value.image_sha256,gate:gateName,plate,confidence:value.confidence});
  return value;
 }
+async function selectManual(panel,gateName){
+ const region=panel.getByTestId('anpr-'+gateName);
+ if(!await region.evaluate(e=>e.open))await region.locator(':scope > summary').click();
+ await region.getByLabel('Cách nhập biển số').selectOption('MANUAL');
+}
 async function authorize(panel,gateName,plate) {
  sql(); // Prove observer liveness before the irreversible OPEN workflow.
  const form=panel.locator(':scope > form');
  if(anprMode)await recognizePlate(panel,gateName,plate);
- else await form.getByLabel(gateName==='ENTRY'?'Biển số xe':'Biển số đã đối chiếu',{exact:true}).fill(plate);
+ else {await selectManual(panel,gateName);await form.getByLabel(gateName==='ENTRY'?'Biển số xe':'Biển số đã đối chiếu',{exact:true}).fill(plate)}
  const response=page.waitForResponse(r=>/\/arrivals\/[^/]+\/authorize$/.test(r.url())&&r.request().method()==='POST');
  await form.getByRole('button',{name:gateName==='ENTRY'?'Cấp thẻ & cho vào':'Xác nhận xe ra',exact:true}).click({clickCount:gateName==='ENTRY'&&process.argv.includes('--double-click-entry')?2:1});
  const r=await response;assert.equal(r.status(),202,JSON.stringify(await r.json()));
@@ -212,15 +219,25 @@ async function depart(session) {
 async function exit(session,{wrongPlate=false,cross=crossing}={}) {
  const panel=await arrive('EXIT',session.label);
  if(wrongPlate){
-  if(anprMode)await recognizePlate(panel,'EXIT','99A99999');
-  else await panel.getByLabel('Biển số đã đối chiếu',{exact:true}).fill('WRONG999');
+  let wrongJob;
+  if(anprMode)wrongJob=await recognizePlate(panel,'EXIT','99A99999');
+  else {await selectManual(panel,'EXIT');await panel.getByLabel('Biển số đã đối chiếu',{exact:true}).fill('WRONG999')}
   const before=rows('sp_v3.gate_commands').length;
-  const response=page.waitForResponse(r=>/\/arrivals\/[^/]+\/authorize$/.test(r.url())&&r.request().method()==='POST');
-  await panel.getByRole('button',{name:'Xác nhận xe ra',exact:true}).click();
+  if(!anprMode)await panel.getByRole('button',{name:'Xác nhận xe ra',exact:true}).click();
+  const warning=page.getByRole('alertdialog',{name:'Biển số không khớp'});await warning.waitFor();
+  assert(await warning.getByText(session.plate,{exact:true}).isVisible());
+  await warning.getByRole('button',{name:'Kiểm tra lại',exact:true}).click();
+  assert.equal(rows('sp_v3.gate_commands').length,before);
+  // Independently bypass the UI warning with a deliberately wrong plate to
+  // verify server denial. This never publishes an MQTT command or device event.
+  const a=(await extension()).arrivals.find(a=>a.gate_id==='EXIT'&&a.state==='READY_FOR_REVIEW'&&a.present);
+  const badPlate=anprMode?'99A99999':'WRONG999';assert.notEqual(badPlate,session.plate);
+  const data={request_id:randomUUID(),expected_revision:a.revision,selected_read_event_id:a.selected_read_event_id,confirmed_plate:badPlate,...(wrongJob?{recognition_id:wrongJob.recognition_id,correction_reason:''}:{})};
+  const origin=new URL(page.url()).origin;
+  const denial=await page.request.post(origin+(wrongJob?'/api/v3-ext/anpr/v1':'/api/v3-ext/qr-rfid/v1')+'/arrivals/'+a.arrival_id+'/authorize',{headers:{Authorization:'Bearer '+accessToken},data});
   // extension_api maps this documented domain conflict to 409 (not legacy API 403).
-  const denial=await response;assert.equal(denial.status(),409);
+  assert.equal(denial.status(),409);
   assert.equal((await denial.json()).error.code,'CARD_OR_PLATE_MISMATCH');
-  await page.getByRole('alert').filter({hasText:'Thẻ hoặc biển số không khớp'}).waitFor();
   assert.equal(rows('sp_v3.gate_commands').length,before);
   log('WRONG_PLATE_DENIED_NO_COMMAND');
  }
@@ -370,10 +387,11 @@ async function securityAndStream() {
 async function register(label) {
  const current=(await extension()).pool_cards.find(c=>c.label===label);
  if(current){assert.equal(current.state,'AVAILABLE');log('REGISTRATION_PRECONDITION_ALREADY_SATISFIED',{label,card_id:current.card_id});return;}
+ await page.locator('.sidebar nav').getByRole('button',{name:'Thẻ & QR',exact:true}).click();
  await physical(label==='Blue'?'ENTRY_SELECT_CARD':'EXIT_SELECT_CARD',label);
  const inventory=page.locator('#rfid-inventory');
- const details=inventory.locator('details');
- if(await details.getAttribute('open')===null)await details.locator('summary').click();
+ const details=inventory.locator(':scope > details').first();
+ if(await details.getAttribute('open')===null)await details.locator(':scope > summary').click();
  const form=details.locator('form');
  await form.getByLabel('Nhãn thẻ',{exact:true}).fill(label);
  await form.getByRole('combobox').selectOption(label==='Blue'?'rfid-entry':'rfid-exit');
@@ -382,8 +400,10 @@ async function register(label) {
  await physical(label==='Blue'?'ENTRY_RFID':'EXIT_RFID',label);
  await details.getByRole('button',{name:/^Đăng ký thẻ /}).click();
  await card(label,'AVAILABLE');
+ await page.locator('.sidebar nav').getByRole('button',{name:'Tổng quan',exact:true}).click();
 }
 async function qrRegression() {
+ await page.locator('.sidebar nav').getByRole('button',{name:'Thẻ & QR',exact:true}).click();
  const details=page.locator('details.enrollment-form');
  const duplicate=process.argv.includes('--duplicate-card')?option('duplicate-card'):null;
  let eid;
@@ -635,19 +655,20 @@ async function inspectHeldPassage() {
   const gateBefore=rows('sp_v3.gate_devices').find(g=>g.owner_session_id===held.session_id);
   assert(gateBefore);const count=rows('sp_v3.gate_commands').length;
   const notice=page.getByTestId('passage-guide-'+gateBefore.gate_id);
-  await notice.waitFor();assert.match(await notice.innerText(),/RECOVERY/);
-  const besideServo=page.getByTestId('gate-passage-guide-'+gateBefore.gate_id);
-  await besideServo.waitFor();assert.match(await besideServo.innerText(),/Đã quá hạn nhận bằng chứng qua cổng/);
-  assert.match(await besideServo.innerText(),/có xe không xác nhận vùng thanh chắn đã trống/);
-  const jump=page.getByRole('button',{name:'Xem phiên RECOVERY',exact:true});
-  await jump.click();
-  assert.equal(await page.evaluate(()=>document.activeElement?.id),'arrival-'+gateBefore.gate_id);
+  await notice.waitFor();assert.match(await notice.innerText(),/Cần phục hồi phiên/);
+  // The redesigned gate has one work surface, with detailed safety evidence
+  // in an accessible disclosure instead of a second mirrored warning panel.
+  await notice.locator('.passage-help > summary').click();
+  assert.match(await notice.innerText(),/RECOVERY/);
+  assert.match(await notice.innerText(),/Đã quá hạn nhận bằng chứng qua cổng/);
+  assert.match(await notice.innerText(),/có xe không xác nhận vùng thanh chắn đã trống/);
+  const gatePanel=page.locator('#arrival-'+gateBefore.gate_id);
   assert.equal(rows('sp_v3.parking_sessions').find(s=>s.session_id===held.session_id).state,'RECOVERY');
   assert.equal(rows('sp_v3.gate_commands').length,count);
   for(const width of [1440,1024,768,320]){
    await page.setViewportSize({width,height:1000});
    assert(await notice.isVisible());
-   assert(await besideServo.isVisible());
+   assert(await gatePanel.isVisible());
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.screenshot({path:path.join(out,'recovery-'+width+'.png'),fullPage:true,mask:[page.locator('.claim-qr')]});
   }

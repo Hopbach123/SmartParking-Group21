@@ -15,13 +15,15 @@ from app.v3.extension import ExtensionError,observe_slot
 from app.v3.rfid_pool import RFIDPool
 
 
-def test_two_cards_real_pixel_ocr_entry_exit_and_return(anpr_case):
+@pytest.mark.parametrize('reuse_image',[False,True])
+def test_two_cards_real_pixel_ocr_entry_exit_and_return(anpr_case,reuse_image):
     setting=os.getenv('SPV3_ANPR_REAL_CONFIG')
     if not setting:pytest.skip('Explicit real worker and separately generated pixel corpus required')
     cfg=json.loads(Path(setting).read_text(encoding='utf8'))
     assert cfg['worker_url'].startswith('http://127.0.0.1:')
     images=Path(os.environ['SPV3_ANPR_FLOW_IMAGES'])
     c=anpr_case;db=c['db'];pool=RFIDPool(c['ext']);repo=Repository(db)
+    c['anpr'].allow_demo_image_reuse=reuse_image
     c['event']('ARRIVAL_OFF',c['aid'])
     green=hashlib.sha256(b'ANPR_FIXTURE_GREEN').hexdigest()
     arm=pool.arm(c['actor'],'rfid-exit','Fixture Green');challenge=UUID(arm['challenge_id'])
@@ -87,8 +89,18 @@ def test_two_cards_real_pixel_ocr_entry_exit_and_return(anpr_case):
         _,event=c['event']('RFID_READ',aid,uid=uid,reader=reader,generation=generation)
         with db.transaction() as s:rev=s.scalar(text('select revision from sp_v3_ext.arrivals where arrival_id=:id'),{'id':aid})
         if check_mismatch:
+            with db.transaction() as s:before=s.scalar(text('select count(*) from sp_v3.gate_commands'))
             with pytest.raises(ExtensionError,match='CARD_OR_PLATE_MISMATCH'):
                 c['anpr'].authorize(c['actor'],uuid4(),aid,rev,event,job['recognition_id'],'99A99999','Fixture independently verified mismatch')
+            # Correct OCR paired with the other actual registered fixture card
+            # must also fail at the backend, even when bypassing the UI popup.
+            _,wrong_event=c['event']('RFID_READ',aid,uid=green if uid==c['uid'] else c['uid'],reader=reader,generation=generation)
+            with db.transaction() as s:wrong_rev=s.scalar(text('select revision from sp_v3_ext.arrivals where arrival_id=:id'),{'id':aid})
+            with pytest.raises(ExtensionError,match='CARD_OR_PLATE_MISMATCH'):
+                c['anpr'].authorize(c['actor'],uuid4(),aid,wrong_rev,wrong_event,job['recognition_id'],plate)
+            _,event=c['event']('RFID_READ',aid,uid=uid,reader=reader,generation=generation)
+            with db.transaction() as s:rev=s.scalar(text('select revision from sp_v3_ext.arrivals where arrival_id=:id'),{'id':aid})
+            with db.transaction() as s:assert s.scalar(text('select count(*) from sp_v3.gate_commands'))==before
         result=c['anpr'].authorize(c['actor'],uuid4(),aid,rev,event,job['recognition_id'],plate)
         assert result.status==202
         c['event']('ARRIVAL_OFF',aid,reader=reader,generation=generation)
@@ -97,13 +109,14 @@ def test_two_cards_real_pixel_ocr_entry_exit_and_return(anpr_case):
     a,entry_a=authorize('ENTRY',c['uid'],'68A20467','a-entry.png');crossing(a,True)
     b,entry_b=authorize('ENTRY',green,'38B135790','b-entry.png');crossing(b,True)
     assert a.body['assigned_slot']!=b.body['assigned_slot']
-    for answer,uid,plate,file,entry_job in [(a,c['uid'],'68A20467','a-exit.png',entry_a),(b,green,'38B135790','b-exit.png',entry_b)]:
+    for answer,uid,plate,file,entry_job in [(a,c['uid'],'68A20467','a-entry.png' if reuse_image else 'a-exit.png',entry_a),(b,green,'38B135790','b-entry.png' if reuse_image else 'b-exit.png',entry_b)]:
         sid=UUID(answer.body['session_id']);observe('DEPARTURE',slot=answer.body['assigned_slot'],occupied=False)
         with db.transaction() as s:
             assert s.get(ParkingSession,sid).state=='ACTIVE'
             assert s.scalar(text('select sp_v3_ext.valid_departure(:id,false)'),{'id':sid})
         exited,exit_job=authorize('EXIT',uid,plate,file,check_mismatch=True)
-        assert exit_job['image_sha256']!=entry_job['image_sha256'] and exit_job['recognition_id']!=entry_job['recognition_id']
+        assert (exit_job['image_sha256']==entry_job['image_sha256'])==reuse_image
+        assert exit_job['recognition_id']!=entry_job['recognition_id']
         crossing(exited,False)
         cards=pool.inventory();card=next(i for i in cards if i['fingerprint']==uid[:12])
         assert card['state']=='RETURN_PENDING'
